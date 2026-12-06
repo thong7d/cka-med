@@ -306,7 +306,8 @@ def predict_record_adaptive(
             "filter_audit": res["filter_audit"],
         }
     else:
-        # Joint (J) task: optionally apply visual premise filter, then greedy decode with evidence-priority prompt
+        # Joint (J) task: optionally apply visual premise filter, then greedy decode with B-R prompt
+        # (B-R preserves KUG on J better than the overly conservative B-P prompt)
         j_inp = dict(model_inp)
         filter_audit: list[dict[str, Any]] = []
         raw_k = str(j_inp.get("context_text") or "").strip()
@@ -322,7 +323,7 @@ def predict_record_adaptive(
 
         prompt_text, meta = render_prompt(
             j_inp,
-            mode="B-P",
+            mode="B-R",
             rendering_version=rver,
         )
         device = next(model.parameters()).device
