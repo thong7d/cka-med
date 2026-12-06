@@ -1,6 +1,6 @@
 # Kịch bản thuyết trình PoC CKA-MedVQA (10 slide, ~10–12 phút)
 
-File slide: `slides/CKA_MedVQA_PoC_GVHD.pptx` (mở được trên Google Slides: Drive → New → File upload → mở bằng Google Slides). Ghi chú ngắn cũng có trong phần Speaker notes của từng slide.
+File slide: `slides/01_poc_report/CKA_MedVQA_PoC_GVHD.pptx` (script tạo slide: `slides/01_poc_report/build_slides.py`; mở được trên Google Slides: Drive → New → File upload → mở bằng Google Slides). Ghi chú ngắn cũng có trong phần Speaker notes của từng slide.
 
 > **Trước khi trình bày:** thay `[Họ tên thành viên 1]`, `[Họ tên thành viên 2]`, `[Họ tên GVHD]` ở slide 1 (mục này chưa có tên thật trong workspace).
 
