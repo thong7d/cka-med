@@ -1,10 +1,10 @@
-@'
 .venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 *.egg-info/
 .DS_Store
+.agents/
 
 # Raw images & archives (re-downloaded via cka_med.data.ingest)
 data/raw/
@@ -15,4 +15,3 @@ artifacts/runs/*/adapter/
 *.safetensors
 *.pt
 *.bin
-'@ | Set-Content -Encoding utf8 .gitignore

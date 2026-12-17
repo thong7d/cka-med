@@ -1,0 +1,50 @@
+# Adaptive Entropy-Gated & Visually-Grounded Knowledge Injection (Dev Sweep Config)
+# Protocol rule: Sweep thresholds ONLY on dev.jsonl; freeze winner before any test.jsonl run.
+
+base_model_id: "Qwen/Qwen2.5-VL-3B-Instruct"
+base_model_revision: "66285546d2b821cf421d4f5eb2576359d3770cd3"
+adapter_path: null
+seed: 42
+min_pixels: 200704
+max_pixels: 401408
+use_4bit: false
+data_manifest_path: "data/manifests/poc_v1.json"
+output_dir: "artifacts/runs"
+
+data_files:
+  train: "data/processed/train.jsonl"
+  dev: "data/processed/dev.jsonl"
+  test: "data/processed/test.jsonl"
+
+runs:
+  - run_id: "AG_tau035_a00_nofilt"
+    model_label: "AG-EntropyOnly"
+    entropy_threshold: 0.35
+    contrastive_alpha: 0.0
+    use_visual_filter: false
+    filter_threshold: 0.55
+    filter_joint_context: false
+
+  - run_id: "AG_tau035_a05_vfilt055"
+    model_label: "AG-Full-tau035-a05"
+    entropy_threshold: 0.35
+    contrastive_alpha: 0.5
+    use_visual_filter: true
+    filter_threshold: 0.55
+    filter_joint_context: false
+
+  - run_id: "AG_tau050_a05_vfilt055"
+    model_label: "AG-Full-tau050-a05"
+    entropy_threshold: 0.50
+    contrastive_alpha: 0.5
+    use_visual_filter: true
+    filter_threshold: 0.55
+    filter_joint_context: false
+
+  - run_id: "AG_tau035_a10_vfilt065"
+    model_label: "AG-Strict-tau035-a10"
+    entropy_threshold: 0.35
+    contrastive_alpha: 1.0
+    use_visual_filter: true
+    filter_threshold: 0.65
+    filter_joint_context: false

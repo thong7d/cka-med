@@ -15,7 +15,9 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Emu, Inches, Pt
 
-OUT = Path("slides")
+SLIDE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SLIDE_DIR.parents[1]
+OUT = SLIDE_DIR
 IMG = OUT / "img"
 IMG.mkdir(parents=True, exist_ok=True)
 
@@ -31,7 +33,7 @@ FONT = "Arial"
 # ---------------------------------------------------------------- data (real)
 rows = {
     (r["model_id"], r["scope"]): r
-    for r in csv.DictReader(open("reports/phase_6/main_results.csv", encoding="utf-8"))
+    for r in csv.DictReader(open(REPO_ROOT / "reports/phase_6/main_results.csv", encoding="utf-8"))
 }
 
 

@@ -1,0 +1,51 @@
+# Published Training-Free Knowledge Integration Methods (Colab T4 fp16 Benchmark Config)
+# Protocol rule: Evaluate on dev.jsonl first; only run selected/pre-registered configs on test.jsonl.
+
+base_model_id: "Qwen/Qwen2.5-VL-3B-Instruct"
+base_model_revision: "66285546d2b821cf421d4f5eb2576359d3770cd3"
+adapter_path: null
+seed: 42
+min_pixels: 200704
+max_pixels: 401408
+use_4bit: false
+data_manifest_path: "data/manifests/poc_v1.json"
+output_dir: "artifacts/runs_t4_fp16"
+
+data_files:
+  train: "data/processed/train.jsonl"
+  dev: "data/processed/dev.jsonl"
+  test: "data/processed/test.jsonl"
+
+runs:
+  - run_id: "VCD_a10_step500"
+    method: "vcd_cad"
+    model_label: "VCD-CVPR24"
+    vcd_alpha: 1.0
+    vcd_beta_apc: 0.1
+    noise_step: 500
+    apply_vcd_on_k0: false
+    cad_beta_j: 0.0
+
+  - run_id: "PAI_b06_a05"
+    method: "pai"
+    model_label: "PAI-ECCV24"
+    attn_boost: 0.6
+    start_layer: 2
+    end_layer: null
+    text_refine_alpha: 0.5
+    apply_on_k0: false
+
+  - run_id: "CCoT_sg64"
+    method: "ccot"
+    model_label: "CCoT-CVPR24"
+    max_sg_tokens: 64
+
+  - run_id: "CRAG_BiomedCLIP_t28_38_a05"
+    method: "biomedclip_crag"
+    model_label: "BiomedCLIP-CRAG"
+    biomedclip_model_id: "hf-hub:microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224"
+    tau_low: 0.28
+    tau_high: 0.38
+    entropy_threshold: 0.35
+    contrastive_alpha: 0.5
+    filter_joint_context: false
