@@ -14,6 +14,7 @@ from cka_med.inference.methods import (
     predict_record_biomedclip_crag,
     predict_record_ccot,
     predict_record_pai,
+    predict_record_unified_hybrid,
     predict_record_vcd_cad,
 )
 from cka_med.inference.qwen_runner import (
@@ -94,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
         existing_sids = {sid for _, sid in writer.seen_keys}
 
         scorer: BiomedCLIPScorer | None = None
-        if method == "biomedclip_crag":
+        if method in ("biomedclip_crag", "unified_hybrid"):
             bclip_id = str(
                 run_spec.get(
                     "biomedclip_model_id",
@@ -163,6 +164,24 @@ def main(argv: list[str] | None = None) -> int:
                         contrastive_alpha=float(run_spec.get("contrastive_alpha", 0.5)),
                         filter_joint_context=bool(run_spec.get("filter_joint_context", False)),
                         top_k_j=run_spec.get("top_k_j"),
+                    )
+                elif method == "unified_hybrid":
+                    assert scorer is not None
+                    pred, audit = predict_record_unified_hybrid(
+                        model=model,
+                        processor=processor,
+                        scorer=scorer,
+                        rec=rec,
+                        run_id=run_id,
+                        model_id=model_label,
+                        router_mode=str(run_spec.get("router_mode", "auto")),
+                        tau_low=float(run_spec.get("tau_low", 0.28)),
+                        tau_high=float(run_spec.get("tau_high", 0.38)),
+                        entropy_threshold=float(run_spec.get("entropy_threshold", 0.35)),
+                        contrastive_alpha=float(run_spec.get("contrastive_alpha", 0.5)),
+                        max_sg_tokens=int(run_spec.get("max_sg_tokens", 64)),
+                        max_new_tokens_j=int(run_spec.get("max_new_tokens_j", 24)),
+                        sg_cache=sg_cache,
                     )
                 else:
                     raise ValueError(f"Unsupported method '{method}' in {run_id}")

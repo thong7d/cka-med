@@ -1,0 +1,24 @@
+{
+  "manifest_version": "vindr_cxr_v1",
+  "source_dataset": "VinDr-CXR (Kaggle vinbigdata-chest-xray-abnormalities-detection + 512px PNG)",
+  "seed": 42,
+  "min_consensus_readers": 2,
+  "allow_missing_images": true,
+  "dev_test_image_overlap": 0,
+  "splits": {
+    "dev": {
+      "n_records": 900,
+      "n_groups": 300,
+      "n_unique_images": 300,
+      "n_positive_groups": 144,
+      "n_negative_groups": 156
+    },
+    "test": {
+      "n_records": 4500,
+      "n_groups": 1500,
+      "n_unique_images": 1500,
+      "n_positive_groups": 756,
+      "n_negative_groups": 744
+    }
+  }
+}

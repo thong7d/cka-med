@@ -1,0 +1,21 @@
+{
+  "manifest_version": "medxpertqa_mm_v1",
+  "source_dataset": "TsinghuaC3I/MedXpertQA (MM single-image)",
+  "seed": 42,
+  "allow_missing_images": true,
+  "total_raw_mm_test": 2000,
+  "total_single_image": 1581,
+  "dev_test_image_overlap": 0,
+  "splits": {
+    "dev": {
+      "n_records": 597,
+      "n_groups": 199,
+      "n_unique_images": 199
+    },
+    "test": {
+      "n_records": 4146,
+      "n_groups": 1382,
+      "n_unique_images": 1382
+    }
+  }
+}

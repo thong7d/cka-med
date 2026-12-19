@@ -25,6 +25,10 @@ from cka_med.inference.methods.pai import (
     pai_visual_attention_boost,
     predict_record_pai,
 )
+from cka_med.inference.methods.unified_hybrid import (
+    predict_record_unified_hybrid,
+    route_question_type,
+)
 from cka_med.inference.methods.vcd_cad import (
     add_vcd_diffusion_noise,
     compute_cad_logits,
@@ -45,6 +49,8 @@ __all__ = [
     "get_visual_token_mask",
     "pai_visual_attention_boost",
     "predict_record_pai",
+    "route_question_type",
+    "predict_record_unified_hybrid",
     "add_vcd_diffusion_noise",
     "compute_cad_logits",
     "compute_vcd_logits",

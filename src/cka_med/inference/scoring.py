@@ -85,6 +85,11 @@ def normalize_answer(
     if allowed_vocab is not None:
         vocab_norm = {alias_map.get(normalize_text(v), normalize_text(v)) for v in allowed_vocab}
         if mapped not in vocab_norm:
+            # Support single-letter MCQ labels (e.g., MedXpertQA A-J: "C: ...", "(C)", "Answer: C")
+            if vocab_norm and all(len(v) == 1 and v.isalpha() for v in vocab_norm):
+                m_mcq = re.match(r"^(?:(?:the\s+)?answer\s*(?:is|:)\s*)?\(?([a-z])\)?(?:\s*[:.)\-]|\b)", cleaned)
+                if m_mcq and m_mcq.group(1) in vocab_norm:
+                    return m_mcq.group(1), False, True
             # Also try exact token/phrase match against choice letter if present (e.g., "A: Lung")
             m = re.match(r"^[a-z]\s*[:.)-]\s*(.+)$", cleaned)
             if m:
