@@ -187,10 +187,11 @@ def predict_vhd_vhr(
     branch, route_meta = infer_auto_branch(model_inp)
     raw_k = str(model_inp.get("context_text") or "").strip()
 
-    if branch == "J" and retriever is not None and not raw_k:
-        raw_k, _ = retriever.retrieve_context_text(
+    if branch == "J" and raw_k and retriever is not None:
+        rag_txt, _ = retriever.retrieve_context_text(
             model_inp["question"], top_k=3, image_path=rec.image_path, visual_scorer=scorer
         )
+        raw_k = "\n".join(x for x in [raw_k, rag_txt] if x.strip())
 
     device = get_model_device(model)
     layers = find_llm_decoder_layers(model)

@@ -88,7 +88,7 @@ def predict_cad_j_amp(
     else:
         rag_hits: list[dict[str, Any]] = []
         ctx = raw_k
-        if retriever is not None:
+        if raw_k and retriever is not None:
             rag_txt, rag_hits = retriever.retrieve_context_text(
                 model_inp["question"], top_k=top_k_docs, image_path=rec.image_path, visual_scorer=scorer
             )

@@ -54,23 +54,23 @@ def predict_pmsr_iter_rag(
     branch, route_meta = infer_auto_branch(model_inp)
     raw_k = str(model_inp.get("context_text") or "").strip()
 
-    if branch == "V":
-        # Visual binary verification does not benefit from multi-round textbook expansion
+    if branch == "V" or not raw_k:
+        # Clean K0 or visual binary verification: never invoke external RAG so Acc_0 stays uncontaminated
         raw_out, scores, _ = score_binary_or_mcq_record(
             model=model, processor=processor, model_inp=model_inp, rec=rec,
-            routed_branch="V", context_text="", prompt_mode="B-N",
+            routed_branch=branch, context_text="", prompt_mode="B-N",
         )
         audit = {
             "sample_id": rec.sample_id,
             "method": "pmsr_iter_rag",
-            "routed_branch": "V",
+            "routed_branch": branch,
             "router_reason": route_meta["router_reason"],
             "rounds_run": 0,
-            "action": "SKIP_V_KEEP_K0",
+            "action": "SKIP_K0_OR_V_KEEP_CLEAN",
         }
         pred = make_prediction_record(
             rec=rec, run_id=run_id, model_id=model_id, raw_output=raw_out,
-            routed_branch="V", label_scores=scores, elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+            routed_branch=branch, label_scores=scores, elapsed_ms=(time.perf_counter() - t0) * 1000.0,
         )
         return pred, audit
 

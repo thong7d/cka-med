@@ -60,7 +60,7 @@ def predict_wiki_prf_compress(
     raw_k = str(model_inp.get("context_text") or "").strip()
 
     retrieved_hits: list[dict[str, Any]] = []
-    if branch == "J" and retriever is not None:
+    if branch == "J" and raw_k and retriever is not None:
         # Step 1 (Processing): build visual-conditioned query for MedRAG/textbooks + StatPearls
         vis_summary = generate_short_text(
             model,

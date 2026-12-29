@@ -182,8 +182,9 @@ def predict_negation_biomedclip(
         }
     else:
         ctx = raw_k
-        if retriever is not None and not ctx:
-            ctx, _ = retriever.retrieve_context_text(model_inp["question"], top_k=3, image_path=rec.image_path, visual_scorer=scorer)
+        if raw_k and retriever is not None:
+            rag_txt, _ = retriever.retrieve_context_text(model_inp["question"], top_k=3, image_path=rec.image_path, visual_scorer=scorer)
+            ctx = "\n".join(x for x in [raw_k, rag_txt] if x.strip())
         raw_out, scores, _ = score_binary_or_mcq_record(
             model=model, processor=processor, model_inp=model_inp, rec=rec,
             routed_branch=branch, context_text=ctx, prompt_mode="B-R",

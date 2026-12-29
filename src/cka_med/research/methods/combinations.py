@@ -148,14 +148,14 @@ def _run_axis_j_cebag_prf_cad(
         )
         cebag = compute_cebag_choice_score(z_img_k0, z_txt_k0)
 
-        # If model is already highly confident & visually grounded on K0, protect Acc_0
-        if cebag["cebag_score"] < float(tau_cebag_j) and cebag["visual_gain_G"] > 0.15:
+        # Clean K0 (empty raw_k) OR highly confident visually grounded K0 -> preserve Acc_0 cleanly
+        if (not raw_k) or (cebag["cebag_score"] < float(tau_cebag_j) and cebag["visual_gain_G"] > 0.15):
             probs = F.softmax(z_img_k0, dim=-1)
             best_i = int(torch.argmax(probs).item())
             return (
                 labels[best_i],
                 {lbl.lower(): float(probs[i].item()) for i, lbl in enumerate(labels)},
-                {"action": "CEBAG_J_KEEP_K0", "cebag": cebag},
+                {"action": "CEBAG_J_KEEP_K0" if raw_k else "CLEAN_K0", "cebag": cebag},
             )
 
         # Retrieve from MedRAG/textbooks + StatPearls conditioned on visual observation

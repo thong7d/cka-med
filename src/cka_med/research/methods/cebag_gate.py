@@ -125,7 +125,7 @@ def predict_cebag_gate(
     # Gate decision: if confident AND visually grounded (G >= min_visual_gain), keep clean K0
     confident_visual = (cebag["cebag_score"] < float(tau_cebag)) and (cebag["visual_gain_G"] >= float(min_visual_gain))
 
-    if confident_visual or (not raw_k and retriever is None):
+    if confident_visual or (not raw_k):
         probs = F.softmax(z_img_k0, dim=-1)
         best_i = int(torch.argmax(probs).item())
         raw_out = labels[best_i]
@@ -137,7 +137,7 @@ def predict_cebag_gate(
         action = "GATE_KEEP_K0"
     else:
         ctx = raw_k
-        if branch == "J" and retriever is not None:
+        if branch == "J" and raw_k and retriever is not None:
             rag_text, _ = retriever.retrieve_context_text(
                 model_inp["question"], top_k=3, image_path=rec.image_path, visual_scorer=scorer
             )
