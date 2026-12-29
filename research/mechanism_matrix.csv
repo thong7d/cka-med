@@ -1,0 +1,30 @@
+ID,Tên ngắn,Năm,Venue,Tầng,Cổng bất định / Entropy,Lọc bằng chứng theo ảnh,Contrastive Decoding (V/K),Can thiệp Attention / Head,Truy hồi thích ứng / Ranh giới tri thức,Tối ưu ưu tiên (DPO/RL),Phân rã V-K-R / CoT cấu trúc,Đo ảo giác / Critic kiểm chứng,Thử nghiệm xung đột tri thức / Knear
+16,CLINHALLU,2026,EMNLP 2026,Tier 1,,,,,,,x,x,
+17,CEBaG,2026,MICCAI 2026,Tier 1,x,,,,,,,x,
+18,VCD,2024,CVPR 2024,Tier 2,,,x,,,,,,
+19,CAD,2024,NAACL 2024,Tier 2,,,x,,,,,,x
+20,PAI,2024,ECCV 2024,Tier 2,,,x,x,,,,,
+21,CCoT,2024,CVPR 2024,Tier 2,,,,,,,x,,
+22,CRAG,2026,Findings of IJCNLP-AACL 2026,Tier 2,,,,,x,,,x,x
+23,BiomedCLIP,2025,NEJM AI 2025,Tier 1,,x,,,,,,,
+24,MMed-RAG,2025,ICLR 2025,Tier 1,,,,,x,x,,,x
+25,FactMM-RAG,2025,NAACL 2025,Tier 1,,,,,,,,,
+26,MedXpertQA,2025,ICML 2025,Tier 1,,,,,,,,,
+27,VASE,2025,MICCAI 2025,Tier 1,x,,,,,,,x,
+28,MMedPO,2025,ICML 2025,Tier 1,,,,,,x,,,
+29,MedHallu,2025,EMNLP 2025,Tier 1,,,,,,,,x,
+30,Rethinking-MedRAG,2026,MICCAI 2026,Tier 1,,,,,x,,,,
+31,CoEV,2026,MICCAI 2026,Tier 1,,x,,,,,,x,
+32,MR-RAG,2026,CVPR 2026,Tier 1,,x,,x,x,,,,x
+33,MA-RAG,2026,ICML 2026,Tier 1,x,,,,x,,,x,
+34,VERA-M,2026,MICCAI 2026 MedAgent Workshop,Tier 1,,x,,,,,x,x,
+35,ReflectiVA,2025,CVPR 2025,Tier 2,,,,,x,,,,
+36,MMMC,2025,ICML 2025,Tier 2,,,,,,x,,,x
+37,ClearSight,2025,CVPR 2025,Tier 2,,,,x,,,,,
+38,VHD,2025,ACL 2025,Tier 2,,,,x,,,,,
+39,ActLCD,2025,EMNLP 2025,Tier 2,,,x,,,x,,x,
+40,OPA-DPO,2025,CVPR 2025 (Oral),Tier 2,,,,,,x,,x,
+41,KCM,2026,AAAI 2026,Tier 2,,,x,x,,,,,x
+42,MMKC-Bench,2026,AAAI 2026 (Oral),Tier 2,,,,,,,,,x
+43,Wiki-PRF,2025,NeurIPS 2025,Tier 2,,x,,,,x,x,,
+44,PMSR,2026,ACL 2026,Tier 2,,,,,x,,x,,
