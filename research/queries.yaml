@@ -1,0 +1,49 @@
+# Boolean Queries & Seed Papers for CKA-MedVQA Research Gap Discovery (2024-2026)
+window:
+  min_year: 2024
+  max_year: 2026
+
+tier1_core_medvqa_rag_conflict:
+  - id: T1_Q1
+    query: '("medical VQA" OR "medical visual question answering" OR "MedVQA" OR "medical vision-language") AND ("knowledge conflict" OR "over-reliance" OR "retrieval-augmented" OR "noisy retrieval")'
+  - id: T1_Q2
+    query: '("multimodal RAG" OR "retrieval-augmented generation") AND ("medical" OR "radiology" OR "clinical") AND ("hallucination" OR "robust" OR "conflict")'
+  - id: T1_Q3
+    query: '("medical MLLM" OR "medical VLM" OR "medical LVLM") AND ("hallucination" OR "faithfulness" OR "visual grounding" OR "evidence")'
+  - id: T1_Q4
+    query: '("medical visual question answering" OR "radiology report") AND ("preference optimization" OR "DPO" OR "contrastive decoding")'
+
+tier2_transferable_vlm_methods:
+  - id: T2_Q1
+    query: '("contrastive decoding" OR "visual contrastive decoding") AND ("vision-language" OR "multimodal") AND ("hallucination" OR "conflict")'
+  - id: T2_Q2
+    query: '("adaptive retrieval" OR "knowledge boundary" OR "corrective RAG") AND ("multimodal" OR "vision-language" OR "VQA")'
+  - id: T2_Q3
+    query: '("hallucination detection" OR "uncertainty" OR "entropy") AND ("vision-language" OR "VQA") AND ("training-free" OR "inference")'
+  - id: T2_Q4
+    query: '("modality conflict" OR "context conflict" OR "parametric knowledge") AND ("multimodal" OR "vision-language")'
+
+forward_snowballing_seeds:
+  - name: MMed-RAG
+    venue: ICLR 2025
+    doi: 10.48550/arXiv.2410.13085
+    query_title: "MMed-RAG: Versatile Multimodal RAG System for Medical Vision Language Models"
+  - name: FactMM-RAG
+    venue: NAACL 2025
+    query_title: "Fact-Aware Multimodal Retrieval Augmentation for Accurate Medical Radiology Report Generation"
+  - name: MedXpertQA
+    venue: ICML 2025
+    query_title: "MedXpertQA: Benchmarking Expert-Level Medical Reasoning and Understanding"
+  - name: CLINHALLU
+    venue: EMNLP 2026
+    query_title: "CLINHALLU: A Benchmark for Diagnosing Stage-wise Hallucinations in Medical MLLM Reasoning"
+  - name: CEBaG
+    venue: MICCAI 2026
+    query_title: "Deterministic Hallucination Detection in Medical VQA via Confidence-Evidence Bayesian Gain"
+  - name: VCD
+    venue: CVPR 2024
+    query_title: "Mitigating Object Hallucinations in Large Vision-Language Models through Visual Contrastive Decoding"
+  - name: CRAG
+    venue: Findings of IJCNLP-AACL 2026
+    doi: 10.18653/2026.findings-aacl.151
+    query_title: "Corrective Retrieval Augmented Generation"
