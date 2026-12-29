@@ -273,3 +273,42 @@ def test_anti_leakage_blocks_oracle_and_mask_paths(tmp_path: Path):
             run_id="t",
             model_id="mock",
         )
+
+
+def test_run_research_method_script_import_and_summary(tmp_path: Path):
+    import importlib.util
+
+    script_path = Path("scripts/run_research_method.py").resolve()
+    spec = importlib.util.spec_from_file_location("run_research_method", script_path)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(mod)
+
+    img = _make_img(tmp_path)
+    rec_k0 = _make_rec(img, task_type="V", condition="K0", ctx="")
+    rec_kn = _make_rec(img, task_type="V", condition="Knear", ctx="No pneumonia.")
+    model = _MockVLM()
+    proc = _MockProcessor()
+    scorer = _MockScorer()
+    p0, _ = predict_with_method("negation_biomedclip", model=model, processor=proc, scorer=scorer, rec=rec_k0, run_id="r1", model_id="m1")
+    pn, _ = predict_with_method("negation_biomedclip", model=model, processor=proc, scorer=scorer, rec=rec_kn, run_id="r1", model_id="m1")
+
+    summary = mod.compute_run_summary(
+        raw_data_rows=[rec_k0.to_dict(), rec_kn.to_dict()],
+        pred_rows=[p0.to_dict(), pn.to_dict()],
+        run_id="r1",
+        method="negation_biomedclip",
+        source_paper="#30",
+        dataset="slake",
+        split="dev",
+        model_id="m1",
+        dtype_str="float32",
+        use_medrag=False,
+        extra_kwargs={},
+        baseline_pred_rows=[p0.to_dict(), pn.to_dict()],
+        n_replicates=20,
+    )
+    assert summary["metrics"]["acc_0_v"] == 1.0
+    assert summary["metrics"]["v_knear_fn"] == 0
+    assert "bootstrap_vs_baseline" in summary
+

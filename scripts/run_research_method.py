@@ -13,18 +13,17 @@ from pathlib import Path
 import time
 from typing import Any
 
-from cka_med.eval.bootstrap import paired_cluster_bootstrap
-from cka_med.eval.metrics import evaluate_predictions
+from cka_med.evaluation.bootstrap import paired_cluster_bootstrap
+from cka_med.evaluation.metrics import evaluate_rows, join_predictions_with_gold
 from cka_med.inference.methods.biomedclip_crag import BiomedCLIPScorer
 from cka_med.inference.qwen_runner import (
     DEFAULT_MODEL_ID,
     DEFAULT_MODEL_REVISION,
     load_qwen_model_and_processor,
 )
-from cka_med.io import PredictionWriter, load_records, read_jsonl
 from cka_med.research.rag_corpus import load_medrag_hf_corpus
 from cka_med.research.registry import get_method, list_methods, predict_with_method
-from cka_med.schema import PredictionRecord
+from cka_med.schema import DataRecord, PredictionWriter, read_jsonl
 
 
 DATASET_PATHS = {
@@ -37,7 +36,58 @@ DATASET_PATHS = {
 }
 
 
-def main() -> int:
+def compute_run_summary(
+    *,
+    raw_data_rows: list[dict[str, Any]],
+    pred_rows: list[dict[str, Any]],
+    run_id: str,
+    method: str,
+    source_paper: str,
+    dataset: str,
+    split: str,
+    model_id: str,
+    dtype_str: str,
+    use_medrag: bool,
+    extra_kwargs: dict[str, Any],
+    baseline_pred_rows: list[dict[str, Any]] | None = None,
+    n_replicates: int = 2000,
+) -> dict[str, Any]:
+    joined = join_predictions_with_gold(raw_data_rows, pred_rows)
+    ev = evaluate_rows(joined)
+    summ = dict(ev["summary"])
+    v_knear = ev.get("condition_metrics", {}).get("V:Knear", {})
+    summ["v_knear_fn"] = v_knear.get("binary_stats", {}).get("fn_yes")
+    summ["v_knear_tp"] = v_knear.get("binary_stats", {}).get("tp_yes")
+    latencies = [float(r["latency_ms"]) for r in pred_rows if r.get("latency_ms") is not None]
+    summ["mean_latency_ms"] = round(sum(latencies) / len(latencies), 2) if latencies else None
+
+    out: dict[str, Any] = {
+        "run_id": run_id,
+        "method": method,
+        "source_paper": source_paper,
+        "dataset": dataset,
+        "split": split,
+        "model_id": model_id,
+        "dtype": dtype_str,
+        "use_medrag": bool(use_medrag),
+        "method_kwargs": extra_kwargs,
+        "metrics": summ,
+        "condition_metrics": ev.get("condition_metrics", {}),
+    }
+
+    if baseline_pred_rows:
+        base_joined = join_predictions_with_gold(raw_data_rows, baseline_pred_rows)
+        boot = paired_cluster_bootstrap(
+            {run_id: joined, "baseline": base_joined},
+            comparator_model="baseline",
+            n_replicates=n_replicates,
+            seed=20261121,
+        )
+        out["bootstrap_vs_baseline"] = boot
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run CKA-MedVQA research-gap method benchmark.")
     parser.add_argument("--method", required=True, choices=list_methods())
     parser.add_argument("--dataset", required=True, choices=["slake", "vindr_cxr", "medxpertqa_mm"])
@@ -53,10 +103,11 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=Path("results/research_gap"))
     parser.add_argument("--baseline-preds", type=Path, default=None, help="Optional B-R predictions.jsonl for paired bootstrap")
     parser.add_argument("--method-kwargs", default="{}", help="JSON dict of extra kwargs for method")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     data_path = args.data_file or DATASET_PATHS[(args.dataset, args.split)]
-    records = load_records(data_path)
+    raw_rows = read_jsonl(data_path)
+    records = [DataRecord.from_dict(r) for r in raw_rows]
     if args.max_groups is not None:
         if args.split == "test":
             raise ValueError("--max-groups is forbidden on final test split (protocol rule).")
@@ -70,6 +121,7 @@ def main() -> int:
                 break
         keep_set = set(keep_g)
         records = [r for r in records if r.group_id in keep_set]
+        raw_rows = [r for r in raw_rows if str(r["group_id"]) in keep_set]
 
     spec = get_method(args.method)
     run_id = args.run_id or f"{args.method}_{args.dataset}_{args.split}"
@@ -115,30 +167,27 @@ def main() -> int:
                 model_id=args.model_id,
                 **extra_kwargs,
             )
-            writer.append(pred)
+            writer.write(pred)
             audit_fh.write(json.dumps(audit, ensure_ascii=False) + "\n")
             if i % 50 == 0 or i == len(records):
                 print(f"[{run_id}] {i}/{len(records)} ({time.perf_counter() - t_start:.1f}s)")
 
-    preds = [PredictionRecord.from_dict(r) for r in read_jsonl(pred_path)]
-    metrics = evaluate_predictions(records, preds)
-    summary: dict[str, Any] = {
-        "run_id": run_id,
-        "method": args.method,
-        "source_paper": spec.source_paper,
-        "dataset": args.dataset,
-        "split": args.split,
-        "model_id": args.model_id,
-        "dtype": str(dtype),
-        "use_medrag": bool(args.use_medrag),
-        "method_kwargs": extra_kwargs,
-        "metrics": metrics,
-    }
-
-    if args.baseline_preds and args.baseline_preds.exists():
-        base_preds = [PredictionRecord.from_dict(r) for r in read_jsonl(args.baseline_preds)]
-        boot = paired_cluster_bootstrap(records, preds, base_preds, n_replicates=2000, seed=42)
-        summary["bootstrap_vs_baseline"] = boot
+    pred_rows = read_jsonl(pred_path)
+    base_rows = read_jsonl(args.baseline_preds) if (args.baseline_preds and args.baseline_preds.exists()) else None
+    summary = compute_run_summary(
+        raw_data_rows=raw_rows,
+        pred_rows=pred_rows,
+        run_id=run_id,
+        method=args.method,
+        source_paper=spec.source_paper,
+        dataset=args.dataset,
+        split=args.split,
+        model_id=args.model_id,
+        dtype_str=str(dtype),
+        use_medrag=bool(args.use_medrag),
+        extra_kwargs=extra_kwargs,
+        baseline_pred_rows=base_rows,
+    )
 
     out_summary = run_dir / "summary.json"
     out_summary.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
