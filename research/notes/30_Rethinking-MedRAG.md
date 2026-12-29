@@ -1,0 +1,102 @@
+# [30] Rethinking-MedRAG — Rethinking RAG: Mitigating Text-Driven Hallucinations via Feature-Level Retrieval Integration in Medical LVLMs
+
+- **Tác giả:** Yujoong Kim, Soopil Kim, Sion An, and Sang Hyun Park
+- **Hội nghị / Tạp chí:** MICCAI 2026 (2026)
+- **DOI / URL:** 10.1007/978-3-032-38062-3_50 · https://papers.miccai.org/miccai-2026/paper/3169_paper.pdf
+- **Tầng:** Tier 1 · **Trạng thái đọc:** `full` · **Training-free:** `False`
+- **Mã nguồn:** Không công bố / không thấy trong bản đã đọc
+
+## 16 trường chuẩn hóa (`Thesis-notes` Table 1)
+- **Cách tiếp cận vấn đề:**
+- Khung RAG tích hợp bằng chứng truy xuất trực tiếp ở mức đặc trưng (feature-level) vào bộ mã hóa thị giác thay vì chèn văn bản vào prompt của LLM, nhằm triệt tiêu đường tắt ngôn ngữ (language shortcuts) và hiện tượng sao chép báo cáo (p. 1, p. 3–4).
+- Truy xuất nhận biết phủ định ở cấp câu (Negation-Aware Sentence-Level Retrieval): tách mỗi báo cáo thành từng câu, mã hóa bằng CLIP, dùng NegEx kết hợp scispaCy phân loại câu phủ định/khẳng định và đảo dấu vector câu phủ định (`u_neg = -u`) để tránh coi hai nhận định trái ngược là tương đồng (p. 3–4).
+- Tính độ tương đồng đối xứng hai chiều giữa các báo cáo ứng viên (top-K = 15), tính điểm nhất quán `C_hat_i` và điểm xếp hạng `phi_i = alpha_rep * C_hat_i + alpha_agr * s_hat_i * C_hat_i`, sau đó loại bỏ các ca sau điểm sụt giảm vượt ngưỡng `delta = 0.05` để thu được `K'` ca nhất quán lâm sàng (p. 4, p. 6).
+- Chèn 6 lớp gated cross-attention (8 heads) vào các tầng trên của Vision Encoder (kiểu Flamingo), dùng hidden state `h^(l)` của ảnh truy vấn làm Query và chuỗi ghép `K'` cặp embedding ảnh–báo cáo CLIP làm Key/Value, kết hợp cổng sigmoid học được `g` (bias khởi tạo âm) (p. 4–5, p. 6).
+- Huấn luyện kèm hàm mất mát neo giữ tương ứng (`L_ground`): tính phân phối mục tiêu làm mịn `p_smooth` từ độ tương đồng cosine cấp patch giữa ảnh truy vấn và ảnh truy xuất (nhiệt độ `tau = 0.1`), tối thiểu hóa KL divergence với phần trọng số cross-attention trên ảnh, tổng mất mát `L_total = L_LM + lambda * L_ground` (`lambda = 2e-3`) (p. 5–6).
+- Huấn luyện 2 giai đoạn: Giai đoạn 1 chỉ cập nhật tham số cross-attention; Giai đoạn 2 đóng băng cross-attention, tinh chỉnh MM Projector và LoRA adapters (p. 6).
+- **Input:**
+- Ảnh y khoa truy vấn `I_q` và câu hỏi VQA (dạng Yes/No) hoặc yêu cầu sinh báo cáo lâm sàng (p. 3, p. 5).
+- Tập `K'` cặp ảnh–báo cáo lâm sàng `{(I_k, R_k)}` (được lọc từ top-`K = 15` ứng viên truy xuất từ cơ sở dữ liệu) mã hóa thành embedding CLIP ảnh `i_k` và báo cáo `r_k` đưa vào cross-attention trong Vision Encoder (p. 3–4, p. 6).
+- **Output:**
+- Câu trả lời VQA dạng Yes/No (đánh giá bằng Accuracy, F1, AUC) (p. 5–6).
+- Báo cáo y khoa hoàn chỉnh cho bài toán sinh báo cáo (đánh giá bằng ROUGE-L và METEOR) (p. 5–7).
+- **Mô hình được sử dụng:**
+- Backbone VLM: LLaVA-Med-1.5 (Mistral-7B + CLIP ViT-L/14), tinh chỉnh với LoRA (`r = 32`, `alpha = 64`) và MM Projector (p. 5–6).
+- Bộ truy xuất (Retriever): OpenCLIP ResNet-50 (pretrained trên CC12M), fine-tune 360 epochs (`lr = 1e-4`, batch size = 512) (p. 6).
+- Bộ xử lý ngôn ngữ y sinh cho phát hiện phủ định: NegEx [13] + scispaCy [14] (p. 4).
+- Sinh dữ liệu câu hỏi–đáp án VQA: GPT-4 [20] (p. 5).
+- Các baseline so sánh: Greedy, Beam Search, DoLa, OPERA, VCD, MedDr, FactMM-RAG, RULE, MMed-RAG (Table 1–2, p. 6–7).
+- **Kết quả đạt được:**
+- VQA (Table 1, p. 6) — đạt Accuracy và AUC cao nhất trên cả 3 tập dữ liệu:
+  - IU X-ray: Acc 90.83, F1 82.72, AUC 91.71 (vượt base LLaVA-Med-1.5: 75.47 / 64.04 / 67.46; vượt MMed-RAG: 89.54 / 80.72 / 87.13).
+  - MIMIC-CXR: Acc 85.36, F1 87.05, AUC 86.74 (Acc và AUC cao nhất, vượt MMed-RAG Acc 83.57 / AUC 85.08; F1 thấp hơn MMed-RAG 88.49 và RULE 87.49).
+  - Harvard-FairVLMed: Acc 93.09, F1 96.00, AUC 84.78 (vượt MMed-RAG: 87.94 / 92.78 / 80.81; base: 63.03 / 74.11 / 63.05).
+- Report Generation (Table 2, p. 7) — đạt ROUGE-L (R-L) và METEOR (MTR) cao nhất trên cả 3 tập:
+  - IU X-ray: R-L 34.96, MTR 35.34 (MMed-RAG: 25.59 / 32.43; base: 12.26 / 8.21).
+  - MIMIC-CXR: R-L 21.01, MTR 21.57 (MMed-RAG: 12.34 / 20.47; RULE: 15.96 / 17.42; base: 13.05 / 11.16).
+  - Harvard-FairVLMed: R-L 17.75, MTR 20.75 (MMed-RAG: 16.59 / 19.85; base: 11.36 / 10.75).
+- Ablation trên MIMIC-CXR VQA (Table 3, p. 7): Full model (85.36 / 87.05 / 86.74) > w/o retrieved report (83.56 / 85.12 / 85.08) > w/o gating (83.17 / 84.99 / 84.96) > w/o negation-aware (80.00 / 81.62 / 82.08) > w/o grounding loss (79.63 / 81.01 / 81.35).
+- **Insights:**
+- Chèn bằng chứng truy xuất dưới dạng văn bản vào prompt làm giảm tỷ lệ attention vào token thị giác (Vision ratio giảm từ 0.0511–0.0606 xuống còn 0.0122–0.0145) và thổi phồng attention vào đoạn văn bản sau thị giác (Post-Vision tăng lên 0.4101–0.4200), xác nhận hành vi đường tắt ngôn ngữ (Table 4, p. 8).
+- Ngược lại, dung hợp ở mức đặc trưng thị giác nâng Vision ratio lên 0.1965 (IU X-ray), 0.2708 (MIMIC-CXR) và 0.1826 (Harvard-FairVLMed) (Table 4, p. 8).
+- Nghiên cứu cắt bỏ trên MIMIC-CXR (Table 3, p. 7) cho thấy `L_ground` và bộ truy xuất nhận biết phủ định có tác động lớn nhất: bỏ `L_ground` làm Accuracy giảm 5.73 điểm phần trăm (85.36 -> 79.63) và gây sụp đổ attention; bỏ negation-aware retrieval (dùng cố định top-15) làm Accuracy giảm 5.36 điểm phần trăm (85.36 -> 80.00).
+- Bỏ báo cáo truy xuất (chỉ giữ ảnh) giảm Accuracy xuống 83.56 (-1.80pp) và bỏ sigmoid gate giảm xuống 83.17 (-2.19pp), khẳng định cả ngữ cảnh chẩn đoán từ báo cáo lẫn cổng dung hợp thích ứng đều cần thiết (Table 3, p. 7–8).
+- Độ tương đồng CLIP toàn cục dễ bị chi phối bởi văn phong và từ khóa chung nên nhầm lẫn giữa câu khẳng định và câu phủ định (ví dụ "no signs of glaucoma") (p. 3, Fig. 2 p. 8).
+- **Scope của bài toán:**
+- Bài toán giảm ảo giác trong Medical LVLMs thông qua RAG tích hợp ở mức đặc trưng thị giác và truy xuất nhận biết phủ định (p. 1, p. 3).
+- Tác vụ: Medical VQA (câu hỏi Yes/No) và sinh báo cáo y khoa (Report Generation) (p. 3, p. 5).
+- Miền ảnh y khoa: X-quang ngực (radiology: IU X-ray, MIMIC-CXR) và ảnh nhãn khoa (ophthalmology: Harvard-FairVLMed) (p. 1, p. 5).
+- **Data source:**
+- IU X-ray (X-quang ngực, radiology) [17] (p. 5).
+- MIMIC-CXR (X-quang ngực, radiology) [18] (p. 5).
+- Harvard-FairVLMed (nhãn khoa / ophthalmology) [19] (p. 5).
+- Số lượng mẫu cụ thể của từng tập không được nêu trực tiếp trong bài (tham chiếu theo thiết lập của [6, 7]) (p. 5).
+- **Dữ liệu được xử lý ra sao:**
+- Tái sử dụng chia tách dữ liệu và tiền xử lý của RULE [6] và MMed-RAG [7] (p. 5).
+- Dữ liệu VQA: tạo cặp câu hỏi–đáp án dạng Yes/No từ báo cáo y khoa bằng GPT-4 (p. 5).
+- Tiền xử lý báo cáo cho truy xuất: tách từng báo cáo `R_i` thành các câu riêng lẻ, dùng `NegEx` kết hợp `scispaCy` nhận diện câu phủ định, mã hóa từng câu bằng CLIP và đảo dấu embedding đối với câu phủ định (`u_neg = -u`) (p. 3–4).
+- Chọn lọc ứng viên: lấy top-`K = 15` ca theo độ tương đồng ảnh CLIP ban đầu, tính ma trận tương đồng đối xứng hai chiều `S_hat(R_i, R_j)`, tính `phi_i` (`alpha_rep = alpha_agr = 0.5`) và cắt ngưỡng tại điểm giảm > `delta = 0.05` để lấy `K'` ca đưa vào dung hợp (p. 4, p. 6).
+- **Đóng góp thực tế:**
+- Đề xuất khung suy luận thị giác dựa trên RAG tích hợp trực tiếp cặp ảnh–báo cáo truy xuất vào quá trình mã hóa đặc trưng ảnh thay vì nối văn bản vào prompt (p. 2, p. 4).
+- Đề xuất hàm mất mát neo giữ attention (`L_ground`) dựa trên tương đồng cấp patch giúp ngăn sụp đổ attention (attention collapse) vào một vài ca truy xuất và duy trì phân bổ attention cân bằng theo mức độ liên quan thị giác (p. 2, p. 5, p. 8).
+- Đề xuất chiến lược truy xuất nhận biết phủ định ở cấp câu (NegEx + scispaCy + đảo dấu embedding + ngưỡng sụt giảm `delta`) nhằm loại bỏ các ca mâu thuẫn lâm sàng trước bước dung hợp đặc trưng (p. 2, p. 3–4).
+- Chứng minh thực nghiệm vượt trội trên 3 bộ chuẩn (IU X-ray, MIMIC-CXR, Harvard-FairVLMed) ở cả VQA và sinh báo cáo, đồng thời xác nhận qua phân tích attention rằng tỷ lệ chú ý vào token thị giác tăng mạnh so với text-prompt RAG (Table 1–2, p. 6–7; Table 4, p. 8).
+- **Chi phí thực hiện (Inferred):**
+- Không công bố trong bài (không nêu loại GPU, số lượng GPU, VRAM hay thời gian huấn luyện/suy luận).
+- (Inferred) Chi phí huấn luyện ở mức trung bình–cao: cần fine-tune OpenCLIP ResNet-50 trong 360 epochs với batch size 512 (p. 6) và huấn luyện 2 giai đoạn cho LLaVA-Med-1.5 (7B) kèm 6 lớp cross-attention, MM Projector và LoRA (r=32), thường đòi hỏi GPU VRAM lớn (ví dụ lớp A100/H100 hoặc cụm nhiều GPU); suy luận tốn thêm chi phí truy xuất `K=15` ca, tách câu/NegEx và chạy cross-attention 6 lớp trên các tầng trên ViT.
+- **Hạn chế của paper:**
+- Theo tự nhận định của tác giả (p. 9): chưa đánh giá bằng các chỉ số hiệu quả lâm sàng (clinical-efficacy metrics), chưa kiểm thử trên VQA dạng mở (open-ended VQA), và chưa đánh giá trên các Med-LVLM backbone mới hơn.
+- VQA hiện tại chỉ giới hạn ở câu hỏi Yes/No được sinh tự động từ báo cáo bằng GPT-4 (p. 5).
+- Không phải phương pháp training-free: đòi hỏi fine-tune bộ truy xuất OpenCLIP (360 epochs) và huấn luyện 2 giai đoạn cho cross-attention, MM Projector và LoRA (p. 6).
+- Phụ thuộc vào cơ sở dữ liệu có sẵn cặp ảnh–báo cáo văn bản và công cụ tách phủ định tiếng Anh (NegEx + scispaCy) (p. 3–4).
+- Trên MIMIC-CXR VQA, chỉ số F1 (87.05) vẫn thấp hơn nhẹ so với MMed-RAG (88.49) và RULE (87.49) (Table 1, p. 6).
+- Giá trị siêu tham số làm mịn nhãn `epsilon` (Eq. 5, p. 5) và cấu hình phần cứng/chi phí huấn luyện không được công bố.
+- **Lý do chưa tối ưu:**
+- Không phải phương pháp training-free: yêu cầu fine-tune OpenCLIP ResNet-50 (360 epochs) và huấn luyện 2 giai đoạn (cross-attention, MM Projector, LoRA) nên không áp dụng được trực tiếp lên mô hình đóng băng hoàn toàn như hướng nhẹ chi phí.
+- Chỉ kiểm chứng VQA dạng Yes/No sinh từ báo cáo bằng GPT-4, chưa tối ưu hay đánh giá trên VQA mở (open-ended) hoặc trắc nghiệm suy luận đa bước (như MedXpertQA-MM).
+- Bộ lọc phủ định dựa trên quy tắc từ vựng tiếng Anh (NegEx + scispaCy), chưa giải quyết triệt để xung đột tri thức phức tạp giữa tri thức tham số của LLM và bằng chứng truy xuất ngoài các mẫu phủ định tường minh.
+- F1 trên MIMIC-CXR VQA (87.05) chưa vượt qua toàn diện các baseline RAG dựa trên preference tuning như MMed-RAG (88.49) hay RULE (87.49) (Table 1, p. 6).
+- **Hội nghị kiểm duyệt:** MICCAI 2026
+
+## Bằng chứng trích dẫn nguyên văn
+- (p. 1) However, existing approaches append retrieved evidence as text to the language input, which shifts the model’s focus toward textual cues instead of visual reasoning and increases the risk of copying retrieved reports.
+- (p. 4) For each negated sentence, the sign of its CLIP embedding is inverted: uneg = −u. Under cosine similarity, this inversion ensures that contradictory statements are no longer treated as similar.
+- (p. 5) Without additional supervision, however, attention weights tend to collapse onto a narrow subset of retrieved cases that most rapidly reduce the autoregressive loss [16].
+- (p. 8) As shown in Table 4, text-prompt RAG suppresses the Vision ratio below the base model while inflating Post-Vision, confirming the shortcut behavior. Our method substantially raises the Vision ratio across all three datasets.
+
+## Thẻ cơ chế (`Ma trận cơ chế`)
+- `adaptive_retrieval_boundary`: `True`
+- `attention_head_intervention`: `False`
+- `contrastive_decoding`: `False`
+- `hallucination_detector_critic`: `False`
+- `preference_dpo_rl`: `False`
+- `structured_cot_vkr`: `False`
+- `tests_knowledge_conflict`: `False`
+- `uncertainty_entropy_gate`: `False`
+- `visual_evidence_filter`: `False`
+
+## Khả năng chuyển giao sang CKA-MedVQA
+- Tái sử dụng trực tiếp (training-free) phần Negation-Aware Retrieval: trên SLAKE và VinDr-CXR, có thể tách câu chú thích/báo cáo lâm sàng (đặc biệt các câu phủ định phổ biến trong X-quang ngực như "no pleural effusion", "no cardiomegaly" ở VinDr-CXR hoặc mô tả tiếng Anh trong SLAKE), đảo dấu vector CLIP câu phủ định (`u_neg = -u`) và lọc ứng viên theo ngưỡng sụt giảm `delta = 0.05` trước khi đưa vào pipeline suy luận của CKA-MedVQA trên Qwen2.5-VL-3B.
+- Tích hợp kiến trúc cho Qwen2.5-VL-3B (yêu cầu fine-tuning): Qwen2.5-VL-3B dùng Dynamic Resolution ViT kèm `PatchMerger` để tạo visual tokens; có thể chèn 6 lớp gated cross-attention (tương tự Sec. 2.2) ở các tầng trên của ViT trước bước `PatchMerger` để dung hợp embedding `(i_k, r_k)` của các ca truy xuất, kèm `L_ground` (KL divergence theo tương đồng cosine cấp patch) giúp giữ chú ý lên vùng tổn thương nhỏ (rất phù hợp với tổn thương cục bộ trên VinDr-CXR và cấu trúc giải phẫu trên SLAKE).
+- Kết hợp trong CKA-MedVQA: thay vì dùng text-prompt RAG dễ gây language shortcut trên Qwen2.5-VL-3B, có thể dùng gated feature-level fusion (nếu được phép fine-tune LoRA + cross-attention 2 giai đoạn) hoặc giữ Qwen2.5-VL-3B training-free và chỉ tích hợp module lọc truy xuất nhận biết phủ định + điểm nhất quán `phi_i` vào tầng truy xuất tri thức ngoài (External Knowledge Retrieval) trước cổng kiểm tra xung đột tri thức (CKA).
+- Rào cản chuyển giao trên 3 benchmark mục tiêu: (1) MedXpertQA-MM gồm câu hỏi trắc nghiệm đa chuyên khoa phức tạp, thường thiếu kho cặp ảnh–báo cáo chuẩn để NegEx phát huy tác dụng như radiology reports; (2) SLAKE có tập câu hỏi/chú thích song ngữ Anh–Trung nên NegEx + scispaCy tiếng Anh không bao phủ trực tiếp phần tiếng Trung nếu không dịch/thay bộ phân tích phủ định; (3) Qwen2.5-VL-3B có số lượng visual tokens thay đổi theo độ phân giải ảnh (native dynamic resolution), cần chuẩn hóa kích thước/số patch hoặc tính `L_ground` độc lập theo từng patch `N_p` của mỗi mẫu.

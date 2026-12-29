@@ -1,0 +1,109 @@
+# [44] PMSR — Progressive Multimodal Search and Reasoning for Knowledge-Intensive Visual Question Answering
+
+- **Tác giả:** Changin Choi, Wonseok Lee, Jungmin Ko, Wonjong Rhee
+- **Hội nghị / Tạp chí:** ACL 2026 (2026)
+- **DOI / URL:** 10.48550/arXiv.2509.00798 · https://arxiv.org/abs/2509.00798
+- **Tầng:** Tier 2 · **Trạng thái đọc:** `full` · **Training-free:** `True`
+- **Mã nguồn:** Không công bố / không thấy trong bản đã đọc
+
+## 16 trường chuẩn hóa (`Thesis-notes` Table 1)
+- **Cách tiếp cận vấn đề:**
+- Đề xuất khung **PMSR** (*Progressive Multimodal Search and Reasoning*, training-free; phiên bản arXiv:2509.00798v7) xây dựng quỹ đạo bản ghi suy luận có cấu trúc `⟨r_0, ..., r_T⟩` qua nhiều vòng lặp để giảm trôi lệch ngữ cảnh (drift) và tích lũy lỗi (pp. 1–3).
+- **Khởi tạo (Initial Record Generation, Sec. 3.1, p. 3)**: Sinh mô tả ảnh gắn với câu hỏi `d_0 = G_desc(Q, I)`, mở rộng truy vấn `q_init = [Q; d_0]`, truy xuất tập ứng viên ban đầu `D_0` và tổng hợp bản ghi đầu tiên `r_0 = G_reason(Q, I, D_0)`.
+- **Truy vấn hai phạm vi (Dual-scope Query Formulation, Sec. 3.2, pp. 3–4)**: Mỗi vòng `t` tạo `Q_t = {q_record^(t), q_trajectory^(t)}`: truy vấn mức bản ghi `q_record^(t) = [Q; r_{t-1}]` để tinh chỉnh cục bộ từ suy luận gần nhất, và truy vấn mức quỹ đạo `q_trajectory^(t) = G_trajectory(Q, I, ⟨r_0, ..., r_{t-1}⟩)` (có mục `## Analysis` tách riêng, Fig. A2 p. 13) để phản tư toàn cục, phát hiện lỗ hổng/mâu thuẫn.
+- **Tìm kiếm hỗn hợp & cập nhật cô lập bản ghi (Sec. 3.3–3.4, p. 4)**: Truy xuất đồng thời từ Textual KB (`N_txt = 20` đoạn/vòng qua `sim_text`) và Multimodal KB (`N_mm = 10` cặp ảnh–văn bản/vòng qua điểm tách cặp `S_mm = λ sim_text(q_t, t_c) + (1 - λ) sim_img(I, I_c)` với `λ = 0.5`). Bản ghi `r_t = G_reason(Q, I, D_t)` được tổng hợp **chỉ từ tập mới `D_t`**, không điều kiện hóa trực tiếp lên các bản ghi cũ để chặn lan truyền lỗi.
+- **Dừng thích nghi theo bão hòa thông tin (Sec. 3.5, p. 4)**: Tính độ tương đồng cực đại giữa truy vấn mới và toàn bộ truy vấn trước đó `δ_query^(t) = max sim_text(q, q')`; dừng vòng lặp khi `δ_query^(t) >= τ` (`τ = 0.9`, tối đa 5 vòng, p. 7) rồi sinh câu trả lời cuối từ `(Q, I, ⟨r_0, ..., r_T⟩)`. Biến thể hỗ trợ web (Appendix C, pp. 14–15) dùng Google Lens ở `t = 0` và kết hợp Wikipedia KB + Ollama Web Search ở `t > 0`.
+- **Input:**
+- Ảnh đầu vào `I` và câu hỏi VQA cần tri thức ngoài `Q` (p. 3).
+- Kho tri thức hỗn hợp gồm Textual KB (`~21M` đoạn Wikipedia từ FlashRAG) và Multimodal KB (`2M` cặp ảnh–văn bản Wikipedia từ InfoSeek) (p. 5), hoặc trang web từ Google Lens / Ollama Web Search cho biến thể web (Appendix C, p. 14).
+- **Output:**
+- Quỹ đạo các bản ghi suy luận súc tích `⟨r_0, ..., r_T⟩` được tổng hợp từ bằng chứng mới ở từng vòng lặp (pp. 3–4).
+- Câu trả lời cuối cùng được sinh từ `(Q, I, ⟨r_0, ..., r_T⟩)` (Sec. 3.5, p. 4; Fig. A4, p. 14).
+- **Mô hình được sử dụng:**
+- **MLLM backbones**: `Qwen3-VL-4B`, `Qwen3-VL-8B`, `Qwen2.5-VL-7B` (cho các benchmark tìm kiếm ở Table 3, p. 6), `Gemini-2.5-Flash` (Sec. 4.1, p. 5; Table 4, p. 7).
+- **Final Answer Generator (riêng cho InfoSeek EM, Table 4, p. 7)**: `LLaVA-MORE-8B` (từ ReflectiVA) dùng chung nhằm cô lập chất lượng quỹ đạo suy luận của PMSR.
+- **Dense Retrievers**: `SigLIP2` (`SigLIP2-g` / `SigLIP2-giant`, đối chiếu `SigLIP2-So400m` ở Table A5, p. 18) cho ảnh + `Qwen3-Embedding` (`Qwen3-Embedding-0.6B`, đối chiếu `ModernBERT-GTE` ở Table A5) cho text trong Multimodal KB; `E5-base-v2` cho Textual KB (Sec. 4.1, p. 5; Appendix D, p. 15); đối chiếu `Qwen3-VL-Embedding-2B` (Appendix S, Table A14, p. 24).
+- **Mô hình phụ trợ & đánh giá**: `GPT-OSS 120B` (5.1B active params) để nén truy vấn và tóm tắt trang web trong biến thể web (Appendix C, p. 14); `GPT-4o` làm LLM-as-a-Judge (Sec. 4.1, p. 5).
+- **Kết quả đạt được:**
+- **Retrieval Cumulative Recall (Table 1–2, pp. 5–6)**:
+  - *InfoSeek Val*: `87.4%` (`Qwen3-VL-4B`), `87.7%` (`Qwen3-VL-8B`) vs `86.4%` R@20 (`ReflectiVA`), `84.8%` R@20 (`OMGM†`).
+  - *E-VQA Test*: `64.3%` (`Qwen3-VL-4B`), `67.3%` (`Qwen3-VL-8B`) vs `58.7%` R@20 (`OMGM†`).
+  - *OK-VQA Val*: `92.1%` (`Qwen3-VL-4B`), `97.1%` (`Qwen3-VL-8B`) vs `91.3%` PRR@10 (`ReAuSE`).
+- **Search-oriented Benchmarks với cùng backbone `Qwen2.5-VL-7B` (LLM-as-a-Judge, Table 3, p. 6)**:
+  - *FVQA test*: `61.2%` (vượt `DeepEyesV2` `60.6%`, `MMSearch-R1` `58.4%`).
+  - *InfoSeek Human*: `58.2%` (vượt `MMSearch-R1` `55.1%`, `DeepEyesV2` `51.1%`).
+  - *MMSearch*: `54.3%` (cạnh tranh với `MMSearch-R1` `53.8%`, sau `DeepEyesV2` `63.7%`).
+  - *LiveVQA*: `54.2%` (cao nhất, vượt `WebWatcher` `51.2%`, `MMSearch-R1` `48.4%`).
+- **End-to-End VQA Accuracy (Table 4, p. 7 & Table A3, p. 17)**:
+  - *E-VQA Single-hop (BEM)*: `40.9%` (`Qwen3-VL-4B`), `46.4%` (`Qwen3-VL-8B`), `59.9%` (`Gemini-2.5-Flash`, vượt `OMGM†` GPT-4o `51.2%` tới `+8.7%`).
+  - *InfoSeek M2KR 5K (EM qua `LLaVA-MORE-8B`)*: `38.3%` (`Qwen3-VL-4B`), `41.5%` (`Qwen3-VL-8B`), `50.5%` (`Gemini-2.5-Flash`).
+  - *OK-VQA (LLM-as-a-Judge, Wikipedia KB, Table A3, p. 17)*: `66.0%` (`Qwen3-VL-8B`, ngang ngửa `DeepMMSearch-R1-7B` `67.8%` dùng Google Search/Lens).
+- **Ablation & Phân tích quỹ đạo (Tables 5–9, pp. 7–8; Table A8–A9, pp. 18–19; Table A15, p. 24)**:
+  - Lặp `0→4` tăng E-VQA BEM `37.1% → 47.1%` và InfoSeek CEM `48.3% → 56.3%` (Table 5, p. 7); dừng thích nghi `τ=0.9` giảm vòng lặp `5.0 → 3.3` (InfoSeek) và `5.0 → 3.5` (E-VQA) với mức giảm accuracy nhỏ (`56.3→55.1` và `47.1→46.4`, Table 7, p. 8).
+  - Loại bỏ nhiễu: Oracle text đạt `86.6%` trên E-VQA, tụt còn `78.7%` (+10 retrieved pairs) và `64.3%` (+20 pairs + web search, Table A8, p. 18).
+  - Cross-domain text-only *HotpotQA dev* (Table A15, p. 24): `59.8%` (vượt `s3` `59.0%`, `Search-R1-7B` `58.6%`).
+- **Insights:**
+- **Cô lập bản ghi chống tích lũy lỗi**: Tổng hợp `r_t` chỉ từ bằng chứng mới `D_t` thay vì nhồi toàn bộ lịch sử hội thoại dài giúp giảm mạnh trạng thái thất bại kéo dài (`Persistent-Fail` chỉ `4.9%` trên E-VQA so với `51.8%` ở WebWatcher, Table A9, p. 19) và cho phép tự sửa sai (`Correction` `30.06%`, Table 8, p. 8).
+- **Kho tri thức hỗn hợp & truy vấn hai phạm vi bổ trợ lẫn nhau**: Kết hợp Textual KB và Multimodal KB tăng mạnh recall trên E-VQA (`48.7 → 58.4`, Table 6, p. 8); nối trực tiếp `[Q; r_{t-1}]` cho record-level query giữ nguyên thông tin suy luận hiệu quả hơn rút trích thực thể (`43.5` vs `41.0` BEM trên E-VQA, Table A12, p. 23).
+- **Bản ghi trung gian giàu tính tổng hợp, nhưng khâu đọc cuối vẫn bị nhiễu ngữ cảnh**: `G_reason` thực hiện tổng hợp (`Compose` `48.0%`/`50.5%`) và xử lý mâu thuẫn giữa các đoạn truy xuất (`Resolve Conflicts` `62.0%`/`70.5%`, Table A13, p. 23). Tuy nhiên dù `>70%` quỹ đạo trên E-VQA chứa bản ghi đúng (Sec. 6.1, p. 8), độ chính xác cuối mới đạt `46.4%` BEM (Table 4, p. 7) vì các ứng viên gây nhiễu làm suy giảm khả năng tận dụng bằng chứng đúng (`86.6%` với oracle text tụt còn `78.7%` khi thêm 10 cặp ảnh–text và `64.3%` khi thêm 20 cặp + web search, Table A8, p. 18).
+- **Ưu tiên độ tương đồng thị giác trong truy xuất đa phương thức**: Giá trị `λ ∈ [0.3, 0.4]` đạt recall cao hơn `λ = 0.7` (`R@5` `48.2/47.9` vs `42.5`, Table A7, p. 18), cho thấy neo theo ảnh gốc rất quan trọng để tránh lệch thực thể.
+- **Scope của bài toán:**
+- Tập trung vào bài toán VQA đòi hỏi tri thức ngoài (knowledge-intensive VQA) trên miền kiến thức bách khoa, thực tế thời sự và thường thức (Wikipedia + web mở), cùng thử nghiệm mở rộng trên QA thuần văn bản (HotpotQA) (pp. 1, 5, 24).
+- Áp dụng theo hướng **training-free** cho các MLLM từ 4B–8B đến mô hình thương mại (`Gemini-2.5-Flash`) kết hợp kho vector đa phương thức/văn bản có sẵn (pp. 5, 7).
+- Chưa thiết kế hoặc kiểm chứng chuyên biệt cho bài toán lâm sàng/ảnh y khoa (như X-quang, CT/MRI, chỉ báo tổn thương vùng), chưa kiểm thử benchmark xung đột giữa tri thức tham số và tri thức truy xuất (knowledge conflict counterfactual).
+- **Data source:**
+- **6 benchmark VQA chính (Sec. 4.1, p. 5; Appendix E, pp. 15–16)**: `InfoSeek` (M2KR validation subset `5K` câu hỏi; tập Val gốc `137K` chỉ trích dẫn baseline ở Table 4, p. 7), `InfoSeek Human` (`2K` câu hỏi từ MMSearch-R1, p. 16), `Encyclopedic-VQA (E-VQA)` (tập test single-hop, pp. 5, 15–16), `OK-VQA` (validation split `5K` câu hỏi, p. 16), `FVQA` (`1.8K` câu hỏi test từ bộ `2K`, p. 16), `LiveVQA` (`3,602` câu hỏi preview split, p. 16), `MMSearch` (tập con thị giác `171` câu hỏi, p. 16).
+- **Benchmark mở rộng ngoài VQA (Appendix T, p. 24)**: `HotpotQA` dev split (text-only).
+- **Kho tri thức cố định (Sec. 4.1, p. 5; Appendix D, p. 15)**: Multimodal KB gồm `2M` cặp ảnh–văn bản Wikipedia từ InfoSeek (dump `2022-10-01`); Textual KB gồm `~21M` đoạn văn bản Wikipedia từ FlashRAG. Biến thể web sử dụng thêm Google Lens (ScrapingDog API) và Ollama Web Search (Appendix C, p. 14).
+- **Dữ liệu được xử lý ra sao:**
+- **Xây dựng Multimodal KB (Appendix D, p. 15)**: Xử lý tập Wikipedia từ InfoSeek (Wikipedia dump `2022-10-01`); trích xuất embedding ảnh chuẩn hóa bằng `SigLIP2` và embedding văn bản tóm tắt mục Wikipedia bằng `Qwen3-Embedding`, nối hai vector thành biểu diễn đa phương thức duy nhất và lập chỉ mục bằng `FAISS IndexFlatIP` (MIPS) tương ứng trọng số mặc định `λ = 0.5`.
+- **Truy xuất Textual KB (Sec. 4.1, p. 5)**: Chia đều ngân sách truy xuất (`20` đoạn text + `10` cặp ảnh–văn bản mỗi vòng) giữa `q_record^(t)` và `q_trajectory^(t)` (p. 4, p. 7), dùng cosine similarity với `E5-base-v2`.
+- **Xử lý truy vấn & nội dung web (Appendix B–C, pp. 14–15)**: Khi truy vấn vượt quá `400` ký tự thì nén thành từ khóa súc tích bằng prompt `Search Query Condensation` (Fig. A5, p. 14); cào HTML thô từ top-k URL và tóm tắt theo câu hỏi bằng `GPT-OSS 120B` (`Web Content Summarization`, Fig. A6, p. 14).
+- **Đóng góp thực tế:**
+- Đề xuất cơ chế **cập nhật cô lập theo bản ghi (record-isolated updates)** kết hợp **truy vấn hai phạm vi (dual-scope querying)** trên các kho tri thức hỗn hợp (textual + multimodal KB), giúp thu hồi bằng chứng đa dạng mà vẫn hạn chế tích lũy nhiễu ngữ cảnh qua các vòng (pp. 2–4).
+- Thiết kế tiêu chí **dừng thích nghi dựa trên bão hòa truy vấn (`δ_query^(t) >= τ`)**, cắt giảm số vòng lặp trung bình từ `5.0` xuống `3.3–3.5` mà gần như giữ nguyên độ chính xác và recall (Sec. 3.5, p. 4; Table 7, p. 8).
+- Chứng minh PMSR giúp tăng mạnh tỷ lệ quỹ đạo ổn định/tự sửa sai so với agent dựa trên lịch sử dài (`47.7%` Stable-Correct và chỉ `4.9%` Persistent-Fail trên E-VQA so với `12.1%` và `51.8%` của WebWatcher, Table A9, p. 19), đồng thời chỉ ra lỗ hổng nhạy cảm với nhiễu ngữ cảnh ngay cả khi có bằng chứng oracle (Table A8, p. 18).
+- Mở rộng đánh giá nhất quán trên 6 benchmark VQA tri thức (cùng HotpotQA dạng văn bản ở Appendix T, Table A15, p. 24) và phân tích độ trễ thực thi thực tế kèm tối ưu truy xuất song song (Appendix P, pp. 23).
+- **Chi phí thực hiện (Inferred):**
+- Training GPU-hours: `0` (phương pháp training-free, không huấn luyện/tinh chỉnh MLLM hay retriever).
+- Chi phí inference thực tế được báo cáo trong **Appendix P (Table A10–A11, p. 23)**: trên 1 GPU **NVIDIA RTX 3090** tuần tự mất `17.20 s/vòng` (gồm `3.34 s` tạo dual-scope query, `5.51 s` truy xuất 2 text index, `2.83 s` truy xuất 2 multimodal index, `5.52 s` sinh reasoning record), so với `3.91 s` của RAG 1 bước. Khi song song hóa truy xuất trên KB hỗn hợp, độ trễ giảm còn `11.61 s/vòng`; khi giải mã `Qwen3-VL-8B` trên **NVIDIA H100**, giảm còn `4.33 s/vòng` (so với `2.14 s` của RAG 1 bước), tương đương `~15.15 s/mẫu` với trung bình `3.5` vòng dừng thích nghi (p. 23).
+- Tổng GPU-hours cho toàn bộ benchmark, chi phí lập chỉ mục FAISS (21M đoạn + 2M cặp ảnh-text) và chi phí API (`Gemini-2.5-Flash`, `GPT-4o` judge, ScrapingDog): Không công bố trong bài. (Inferred) Chi phí suy luận bằng `~3.3–3.5×` số lần gọi MLLM và tìm kiếm vector so với single-pass RAG; trên RTX 3090 với tập ~5K mẫu, chạy tuần tự tốn hàng chục giờ GPU nếu chưa song song hóa truy xuất/batching.
+- **Hạn chế của paper:**
+- **Độ trễ suy luận cao hơn RAG một bước**: Dù có dừng thích nghi (`3.3–3.5` vòng TB, Table 7, p. 8), thời gian chạy vẫn gấp ~2–4× single-step RAG (`11.61–17.20 s/vòng` trên RTX 3090; `4.33 s/vòng` hay `~15.15 s/mẫu` trên H100 so với `2.14 s` của RAG 1 bước, Sec. 8 p. 9, Table A11 p. 23).
+- **Nhạy cảm với chất lượng retriever & nhiễu ngữ cảnh**: Dùng dense retriever cố định; thử nghiệm thay bằng MLLM-retriever `Qwen3-VL-Embedding-2B` thậm chí giảm nhẹ hiệu năng (`82.0%` vs `87.6%` recall trên InfoSeek, Table A14, p. 24), trong khi tăng số lượng cặp truy xuất `k = 10 → 20` tăng recall (`67.3 → 72.8` trên `Qwen3-VL-8B`) nhưng không tăng BEM (`46.4 → 46.3`, Table A6, p. 18) do nhiễu (Table A8, p. 18).
+- **Phụ thuộc mạnh vào năng lực MLLM nền**: Các mô hình nhỏ (4B/8B) vẫn gặp khó khăn trong visual grounding tinh và suy luận tổng hợp nhiều liên kết thị giác–văn bản (`40.9%`/`46.4%` BEM trên E-VQA so với `59.9%` khi dùng `Gemini-2.5-Flash`, Table 4, p. 7; Sec. 8, p. 9).
+- **Dư vòng lặp sau hội tụ**: Do cần thêm ít nhất 1 bước tiếp theo để đo độ bão hòa truy vấn, hệ thống chạy dư trung bình `1.60–2.26` vòng sau khi bản ghi đã hội tụ đúng (Table 9, p. 8).
+- **Chưa đánh giá bài bản trên dữ liệu đa bước (multi-hop) của E-VQA** (chỉ đánh giá tập single-hop của E-VQA, Sec. 4.1 p. 5, Appendix E p. 16).
+- **Lý do chưa tối ưu:**
+- **Khoảng cách lớn giữa bản ghi trung gian và câu trả lời cuối**: Dù trên E-VQA hơn `70%` quỹ đạo có bản ghi trung gian đúng (`47.73%` Stable-Correct + `30.06%` Correction, Table 8, p. 8), accuracy cuối chỉ đạt `46.4%` BEM (Table 4, p. 7) do nhiễu từ các tài liệu/ảnh truy xuất làm suy giảm khả năng đọc của mô hình ngay cả khi có bằng chứng chuẩn (`86.6% → 78.7% → 72.5% → 64.3%`, Table A8, p. 18).
+- **Chưa tối ưu hóa đồng bộ retriever hay học chính sách tìm kiếm**: Sử dụng dense retriever đóng băng với ngân sách cố định (`20` text + `10` cặp ảnh–text, `λ = 0.5`); việc thay bằng MLLM-retriever `Qwen3-VL-Embedding-2B` thậm chí làm giảm điểm (`87.6% → 82.0%` recall trên InfoSeek, Table A14, p. 24), cho thấy bộ truy xuất chưa được tối ưu riêng cho truy vấn tổng hợp dạng `G_trajectory` / `r_{t-1}`.
+- **Giới hạn năng lực của MLLM kích thước nhỏ**: Mô hình 4B–8B tạo bản ghi kém chính xác hơn đáng kể so với `Gemini-2.5-Flash` (`40.9%`/`46.4%` vs `59.9%` trên E-VQA, Table 4, p. 7; Sec. 8, p. 9), và không có bước huấn luyện (SFT/RL) để chống nhiễu ngữ cảnh hoặc căn chỉnh truy xuất.
+- **Tiêu chí dừng chưa dự đoán sớm**: Dừng theo độ bão hòa truy vấn (`δ_query^(t) >= τ`) chỉ phát hiện dư thừa sau khi đã sinh truy vấn ở bước kế tiếp, gây phát sinh thêm `1.60–2.26` vòng lặp sau khi đã hội tụ đúng (Table 9, p. 8).
+- **Hội nghị kiểm duyệt:** ACL 2026
+
+## Bằng chứng trích dẫn nguyên văn
+- (p. 2) Specifically, PMSR is built on two key ideas: record-isolated updates, where each iteration synthesizes a new reasoning record solely from newly retrieved evidence, and dual-scope querying, which decouples the latest reasoning state from the overall trajectory to support both local retrieval refinement and trajectory-level reflection.
+- (p. 4) Importantly, each reasoning record rt is generated solely from the newly retrieved candidate set Dt, without directly conditioning on previous reasoning records.
+- (p. 4) To improve inference efficiency, we introduce an adaptive termination criterion based on information saturation, where increasing similarity between newly generated and earlier queries indicates redundant retrieval.
+- (p. 8) Notably, on E-VQA, the combined proportion of Stable-Correct and Correction trajectories exceeds 70%, indicating that reasoning records progressively gather sufficient knowledge to address the question.
+- (p. 18) Overall, the results highlight that contextual distractors can substantially impair evidence utilization even when correct supporting text is available.
+
+## Thẻ cơ chế (`Ma trận cơ chế`)
+- `adaptive_retrieval_boundary`: `True`
+- `attention_head_intervention`: `False`
+- `contrastive_decoding`: `False`
+- `hallucination_detector_critic`: `False`
+- `preference_dpo_rl`: `False`
+- `structured_cot_vkr`: `True`
+- `tests_knowledge_conflict`: `False`
+- `uncertainty_entropy_gate`: `False`
+- `visual_evidence_filter`: `False`
+
+## Khả năng chuyển giao sang CKA-MedVQA
+- **Khả năng tích hợp trực tiếp trên `Qwen2.5-VL-3B` (training-free)**: Do PMSR hoàn toàn không cần huấn luyện (chỉ dùng prompt cho `G_desc`, `G_trajectory`, `G_reason`, `Final Answer` và FAISS/embedding có sẵn), có thể triển khai ngay trên `Qwen2.5-VL-3B` cho `SLAKE` (VQA-Med có chú thích cơ quan/bệnh lý) và `MedXpertQA-MM` (câu hỏi trắc nghiệm y khoa đa chuyên khoa cần tri thức lâm sàng).
+- **Thiết kế Heterogeneous KB y khoa cho CKA-MedVQA**:
+  - *Multimodal KB*: lập chỉ mục FAISS `IndexFlatIP` các cặp ảnh–chú thích/báo cáo chuẩn (ví dụ tập train SLAKE, VinDr-CXR reports/atlas, ca bệnh giáo khoa) bằng bộ mã hóa y khoa như `BiomedCLIP` thay cho `SigLIP2`, kết hợp `λ ≈ 0.3–0.4` (theo Table A7, p. 18) để ưu tiên neo đặc trưng hình ảnh tổn thương trên X-quang/CT.
+  - *Textual KB*: truy xuất hướng dẫn chẩn đoán, tài liệu giải phẫu/bệnh lý học (StatPearls/PubMed/textbooks) qua `q_record` và `q_trajectory` nhằm bổ sung tri thức lâm sàng mà mô hình 3B thiếu hụt.
+- **Điều chỉnh bắt buộc để hợp với `Qwen2.5-VL-3B` và hạn chế nhiễu trên `VinDr-CXR` / `MedXpertQA-MM`**:
+  - Theo Sec. 8 (p. 9) và Table 4 (p. 7), backbone nhỏ (`4B` so với `8B`/lớn hơn) yếu hơn về visual grounding và dễ suy giảm mạnh khi nhiều đoạn nhiễu xuất hiện (Table A8, p. 18: `86.6% → 64.3%`). Do đó với `Qwen2.5-VL-3B` trên `VinDr-CXR` (dễ nhầm các ca bình thường vs bất thường tinh tế hoặc nhiều dấu hiệu tương tự nhau), nên giảm `N_txt`/`N_mm` (ví dụ top-3/5 thay vì 20/10), bổ sung bước lọc/rerank hoặc ngưỡng tin cậy thị giác ở `r_0` trước khi mở rộng tìm kiếm, và dùng record-isolated synthesis với prompt ngắn gọn có cấu trúc thực thể/dấu hiệu X-quang (anatomical location + finding + differential diagnosis).
+  - *Kết hợp với CKA (Contextual Knowledge Alignment / Gate)*: Có thể dùng cơ chế **adaptive termination (`δ_query^(t) >= τ`)** của PMSR kết hợp với gate bất định/mâu thuẫn của CKA để quyết định khi nào `Qwen2.5-VL-3B` cần lặp truy xuất thêm (hữu ích cho câu hỏi đa bước của `MedXpertQA-MM`) và khi nào dừng sớm để giảm độ trễ suy luận trên GPU đơn.
