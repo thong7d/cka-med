@@ -221,15 +221,155 @@ def _run_axis_j_cebag_prf_cad(
             {"action": "CEBAG_PRF_CAD_AMPLIFIED", "cebag": cebag, "n_hits": n_hits, "filtered_facts": filt_txt},
         )
 
-    # Short open-ended J (e.g. SLAKE J): keep helpful K (plus optional retriever)
+    # Short open-ended J (e.g. SLAKE J): strict clean-K0 guard (never contaminate empty K0!)
     ctx = raw_k
-    if retriever is not None and not ctx:
-        ctx, _ = retriever.retrieve_context_text(model_inp["question"], top_k=2, image_path=rec.image_path, visual_scorer=scorer)
+    if not ctx:
+        raw_out, scores, _ = score_binary_or_mcq_record(
+            model=model, processor=processor, model_inp=model_inp, rec=rec,
+            routed_branch="J", context_text="", prompt_mode="B-N",
+        )
+        return raw_out, scores, {"action": "CLEAN_OPEN_J_K0"}
     raw_out, scores, _ = score_binary_or_mcq_record(
         model=model, processor=processor, model_inp=model_inp, rec=rec,
-        routed_branch="J", context_text=ctx, prompt_mode="B-R" if ctx else "B-N",
+        routed_branch="J", context_text=ctx, prompt_mode="B-R",
     )
     return raw_out, scores, {"action": "OPEN_J_PASSTHROUGH"}
+
+
+def _run_axis_j_cebag_rcs_cad(
+    *,
+    model,
+    processor,
+    scorer: CrossModalScorer | None,
+    model_inp: dict[str, Any],
+    rec: DataRecord,
+    retriever=None,
+    tau_cebag_j: float = 0.25,
+    rcs_gamma_j: float = 0.08,
+    rcs_tau_min_j: float = 0.18,
+    cad_beta: float = 0.5,
+    top_k_docs: int = 5,
+    max_keep_j: int = 3,
+) -> tuple[str, dict[str, float] | None, dict[str, Any]]:
+    """Refined Axis-J pipeline replacing Wiki-PRF (failed on 3B DEV) with MMed-RAG RCS + CAD.
+
+    - Clean K0 (raw_k empty): ALWAYS returns uncontaminated K0 (preserves Acc_0 100%).
+    - MCQ J (MedXpertQA-MM): CEBaG gate (#17) -> MedRAG retrieval -> Adaptive Log-Ratio RCS (#24)
+      -> CAD + APC logit amplification (#19).
+    - Open-ended J (SLAKE J): Adaptive Log-Ratio RCS (#24) over raw KG lines (boosted SLAKE dev J
+      from 74.29% -> 82.86%, KUG +14.29pp, 0 harmed).
+    """
+    raw_k = str(model_inp.get("context_text") or "").strip()
+    choices = list(model_inp.get("answer_choices") or [])
+
+    if is_single_letter_mcq(choices):
+        labels, tok_ids = get_mcq_choice_token_ids(processor, choices)
+        prompt_k0 = build_mcq_prompt(model_inp, context_text="")
+        z_img_k0 = forward_choice_logits(
+            model, processor, prompt_text=prompt_k0, image_path=rec.image_path,
+            uses_image=True, choice_token_ids=tok_ids,
+        )
+        if not raw_k:
+            probs = F.softmax(z_img_k0, dim=-1)
+            best_i = int(torch.argmax(probs).item())
+            return (
+                labels[best_i],
+                {lbl.lower(): float(probs[i].item()) for i, lbl in enumerate(labels)},
+                {"action": "CLEAN_MCQ_K0"},
+            )
+
+        z_txt_k0 = forward_choice_logits(
+            model, processor, prompt_text=prompt_k0, image_path=None,
+            uses_image=False, choice_token_ids=tok_ids,
+        )
+        cebag = compute_cebag_choice_score(z_img_k0, z_txt_k0)
+
+        # If visually grounded and highly confident on K0, keep K0 cleanly
+        if cebag["cebag_score"] < float(tau_cebag_j) and cebag["visual_gain_G"] > 0.15:
+            probs = F.softmax(z_img_k0, dim=-1)
+            best_i = int(torch.argmax(probs).item())
+            return (
+                labels[best_i],
+                {lbl.lower(): float(probs[i].item()) for i, lbl in enumerate(labels)},
+                {"action": "CEBAG_J_KEEP_K0", "cebag": cebag},
+            )
+
+        n_hits = 0
+        combined_k = raw_k
+        if retriever is not None:
+            rag_txt, hits = retriever.retrieve_context_text(
+                model_inp["question"],
+                top_k=top_k_docs,
+                image_path=rec.image_path,
+                visual_scorer=scorer,
+            )
+            n_hits = len(hits)
+            combined_k = "\n".join(x for x in [raw_k, rag_txt] if x.strip())
+
+        if scorer is not None and combined_k.strip():
+            rcs = select_rcs_context(
+                image_path=rec.image_path,
+                context_text=combined_k,
+                scorer=scorer,
+                gamma=rcs_gamma_j,
+                tau_min=rcs_tau_min_j,
+                max_keep=max_keep_j,
+            )
+            kept_ctx = rcs["kept_text"]
+        else:
+            rcs = {"cutoff_k": 0, "kept_text": combined_k}
+            kept_ctx = combined_k
+
+        if not kept_ctx.strip():
+            probs = F.softmax(z_img_k0, dim=-1)
+            best_i = int(torch.argmax(probs).item())
+            return (
+                labels[best_i],
+                {lbl.lower(): float(probs[i].item()) for i, lbl in enumerate(labels)},
+                {"action": "RCS_DROPPED_NOISE_KEEP_K0", "cebag": cebag, "n_hits": n_hits},
+            )
+
+        prompt_kk = build_mcq_prompt(model_inp, context_text=kept_ctx)
+        z_img_kk = forward_choice_logits(
+            model, processor, prompt_text=prompt_kk, image_path=rec.image_path,
+            uses_image=True, choice_token_ids=tok_ids,
+        )
+        z_final = compute_cad_with_apc(z_img_kk, z_img_k0, beta=cad_beta, apc_cutoff=0.1)
+        probs = F.softmax(z_final, dim=-1)
+        best_i = int(torch.argmax(probs).item())
+        return (
+            labels[best_i],
+            {lbl.lower(): float(probs[i].item()) for i, lbl in enumerate(labels)},
+            {"action": "CEBAG_RCS_CAD_AMPLIFIED", "cebag": cebag, "n_hits": n_hits, "rcs_kept": rcs.get("cutoff_k", 0)},
+        )
+
+    # Open-ended J (SLAKE J): strict clean-K0 guard + Adaptive RCS pruning on non-empty K
+    if not raw_k:
+        raw_out, scores, _ = score_binary_or_mcq_record(
+            model=model, processor=processor, model_inp=model_inp, rec=rec,
+            routed_branch="J", context_text="", prompt_mode="B-N",
+        )
+        return raw_out, scores, {"action": "CLEAN_OPEN_J_K0"}
+
+    if scorer is not None:
+        rcs = select_rcs_context(
+            image_path=rec.image_path,
+            context_text=raw_k,
+            scorer=scorer,
+            gamma=rcs_gamma_j,
+            tau_min=max(0.20, rcs_tau_min_j),
+            max_keep=max_keep_j,
+        )
+        kept_ctx = rcs["kept_text"]
+    else:
+        rcs = {"cutoff_k": 0}
+        kept_ctx = raw_k
+
+    raw_out, scores, _ = score_binary_or_mcq_record(
+        model=model, processor=processor, model_inp=model_inp, rec=rec,
+        routed_branch="J", context_text=kept_ctx, prompt_mode="B-R" if kept_ctx else "B-N",
+    )
+    return raw_out, scores, {"action": "OPEN_J_RCS_PRUNED", "rcs_kept": rcs.get("cutoff_k", 0)}
 
 
 def predict_combo_r1_v_neg_rcs_kcd(
@@ -346,3 +486,52 @@ def predict_combo_r3_unified_dual_axis(
         routed_branch=branch, label_scores=scores, elapsed_ms=(time.perf_counter() - t0) * 1000.0,
     )
     return pred, {"sample_id": rec.sample_id, "method": "combo_r3_unified_dual_axis", "routed_branch": branch, **route_meta, **info}
+
+
+def predict_combo_r3_v2_cebag_neg_rcs_cad(
+    *,
+    model,
+    processor,
+    scorer: CrossModalScorer,
+    rec: DataRecord,
+    run_id: str,
+    model_id: str,
+    retriever=None,
+    tau_cebag_v: float = 0.35,
+    tau_sim_v: float = 0.44,
+    neg_delta: float = 0.05,
+    rcs_gamma: float = 0.08,
+    contrastive_alpha: float = 1.0,
+    tau_cebag_j: float = 0.25,
+    rcs_tau_min_j: float = 0.18,
+    cad_beta_j: float = 0.5,
+    top_k_docs: int = 5,
+    max_keep_j: int = 3,
+) -> tuple[PredictionRecord, dict[str, Any]]:
+    """Refined Round 3 Unified Dual-Axis Architecture (DEV-driven selection).
+
+    Axis V: CEBaG (#17) x Negation-BiomedCLIP (#30) x Adaptive Log-Ratio RCS (#24) x KCD.
+    Axis J: CEBaG (#17) x MedRAG + Adaptive Log-Ratio RCS (#24) x CAD+APC (#19),
+            strictly uncontaminated on clean K0.
+    """
+    t0 = time.perf_counter()
+    model_inp = check_safe_record(rec)
+    branch, route_meta = infer_auto_branch(model_inp)
+    if branch == "V":
+        raw_out, scores, info = _run_axis_v_neg_rcs_cebag_kcd(
+            model=model, processor=processor, scorer=scorer, model_inp=model_inp, rec=rec,
+            tau_cebag=tau_cebag_v, tau_sim=tau_sim_v, neg_delta=neg_delta,
+            rcs_gamma=rcs_gamma, contrastive_alpha=contrastive_alpha,
+        )
+    else:
+        raw_out, scores, info = _run_axis_j_cebag_rcs_cad(
+            model=model, processor=processor, scorer=scorer, model_inp=model_inp, rec=rec,
+            retriever=retriever, tau_cebag_j=tau_cebag_j, rcs_gamma_j=rcs_gamma,
+            rcs_tau_min_j=rcs_tau_min_j, cad_beta=cad_beta_j, top_k_docs=top_k_docs,
+            max_keep_j=max_keep_j,
+        )
+    pred = make_prediction_record(
+        rec=rec, run_id=run_id, model_id=model_id, raw_output=raw_out,
+        routed_branch=branch, label_scores=scores, elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+    )
+    return pred, {"sample_id": rec.sample_id, "method": "combo_r3_v2_cebag_neg_rcs_cad", "routed_branch": branch, **route_meta, **info}

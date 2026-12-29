@@ -312,3 +312,36 @@ def test_run_research_method_script_import_and_summary(tmp_path: Path):
     assert summary["metrics"]["v_knear_fn"] == 0
     assert "bootstrap_vs_baseline" in summary
 
+
+def test_clean_k0_never_calls_retriever_on_mcq_or_open_j(tmp_path: Path):
+    """Regression test: empty K0 must NEVER invoke MedRAG retriever on either MCQ J or open-ended J."""
+    img = _make_img(tmp_path)
+    model = _MockVLM()
+    proc = _MockProcessor()
+    scorer = _MockScorer()
+
+    class _ExplodingRetriever:
+        def retrieve_context_text(self, *args, **kwargs):
+            raise AssertionError("Retriever must NEVER be called when raw context_text is empty (K0)!")
+
+    rec_mcq_k0 = _make_rec(img, task_type="J", condition="K0", ctx="", choices=["A", "B", "C", "D", "E"])
+    rec_open_k0 = _make_rec(img, task_type="J", condition="K0", ctx="", choices=[])
+    rec_open_k0.original_question = "What is the main function of the shown organ?"
+    rec_open_k0.original_answer = "breathing"
+    rec_open_k0.normalized_answer = "breathing"
+
+    for method_name in list_methods():
+        for rec in (rec_mcq_k0, rec_open_k0):
+            pred, _ = predict_with_method(
+                method_name,
+                model=model,
+                processor=proc,
+                scorer=scorer,
+                retriever=_ExplodingRetriever(),
+                rec=rec,
+                run_id=f"clean_k0_{method_name}",
+                model_id="mock-qwen",
+            )
+            assert pred.error is None
+
+

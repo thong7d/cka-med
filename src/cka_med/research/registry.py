@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from cka_med.research.methods import (
+    predict_baseline_br,
     predict_cad_j_amp,
     predict_cebag_gate,
     predict_clearsight_vaf,
@@ -13,6 +14,7 @@ from cka_med.research.methods import (
     predict_combo_r1_v_neg_rcs_kcd,
     predict_combo_r2_j_cebag_prf_cad,
     predict_combo_r3_unified_dual_axis,
+    predict_combo_r3_v2_cebag_neg_rcs_cad,
     predict_mmed_rcs,
     predict_negation_biomedclip,
     predict_pmsr_iter_rag,
@@ -34,6 +36,14 @@ class ResearchMethodSpec:
 
 
 METHOD_REGISTRY: dict[str, ResearchMethodSpec] = {
+    "baseline_br": ResearchMethodSpec(
+        name="baseline_br",
+        phase="baseline",
+        source_paper="CKA-MedVQA Baseline B-R (raw context prompt)",
+        target_axis="V+J",
+        needs_scorer=False,
+        fn=predict_baseline_br,
+    ),
     "negation_biomedclip": ResearchMethodSpec(
         name="negation_biomedclip",
         phase="phase4_single",
@@ -137,6 +147,14 @@ METHOD_REGISTRY: dict[str, ResearchMethodSpec] = {
         target_axis="V+J",
         needs_scorer=True,
         fn=predict_combo_r3_unified_dual_axis,
+    ),
+    "combo_r3_v2_cebag_neg_rcs_cad": ResearchMethodSpec(
+        name="combo_r3_v2_cebag_neg_rcs_cad",
+        phase="phase5_combo",
+        source_paper="Combo R3v2: CEBaG(#17) x Negation(#30) x Adaptive RCS(#24) x KCD/CAD(#19)",
+        target_axis="V+J",
+        needs_scorer=True,
+        fn=predict_combo_r3_v2_cebag_neg_rcs_cad,
     ),
 }
 

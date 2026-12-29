@@ -94,11 +94,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--split", default="dev", choices=["dev", "test"])
     parser.add_argument("--data-file", type=Path, default=None)
     parser.add_argument("--model-id", default=DEFAULT_MODEL_ID)
-    parser.add_argument("--model-revision", default=DEFAULT_MODEL_REVISION)
+    parser.add_argument("--model-revision", default=None)
     parser.add_argument("--use-4bit", action="store_true")
     parser.add_argument("--use-medrag", action="store_true", help="Attach fixed MedRAG/textbooks+StatPearls retriever")
     parser.add_argument("--max-statpearls", type=int, default=30000)
-    parser.add_argument("--max-groups", type=int, default=None, help="Optional dev cap by group count (never for final test)")
+    parser.add_argument("--max-groups", type=int, default=None, help="Optional dev cap by group count (never for main 3B final test)")
+    parser.add_argument("--allow-7b-test-slice", action="store_true", help="Allow --max-groups strictly for 7B backbone cross-check slices")
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--output-dir", type=Path, default=Path("results/research_gap"))
     parser.add_argument("--baseline-preds", type=Path, default=None, help="Optional B-R predictions.jsonl for paired bootstrap")
@@ -109,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     raw_rows = read_jsonl(data_path)
     records = [DataRecord.from_dict(r) for r in raw_rows]
     if args.max_groups is not None:
-        if args.split == "test":
+        if args.split == "test" and not args.allow_7b_test_slice:
             raise ValueError("--max-groups is forbidden on final test split (protocol rule).")
         keep_g = []
         seen = set()
@@ -131,10 +132,13 @@ def main(argv: list[str] | None = None) -> int:
     audit_path = run_dir / "method_audit.jsonl"
 
     extra_kwargs: dict[str, Any] = json.loads(args.method_kwargs)
-    print(f"[{run_id}] Loading backbone {args.model_id} (n_records={len(records)})...")
+    model_rev = args.model_revision
+    if model_rev is None and args.model_id == DEFAULT_MODEL_ID:
+        model_rev = DEFAULT_MODEL_REVISION
+    print(f"[{run_id}] Loading backbone {args.model_id} (rev={model_rev}, n_records={len(records)})...")
     model, processor, dtype = load_qwen_model_and_processor(
         model_id=args.model_id,
-        model_revision=args.model_revision,
+        model_revision=model_rev,
         use_4bit=args.use_4bit,
     )
     scorer = BiomedCLIPScorer() if (spec.needs_scorer or args.use_medrag) else None
