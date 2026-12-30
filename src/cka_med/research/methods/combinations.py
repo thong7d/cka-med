@@ -535,3 +535,148 @@ def predict_combo_r3_v2_cebag_neg_rcs_cad(
         routed_branch=branch, label_scores=scores, elapsed_ms=(time.perf_counter() - t0) * 1000.0,
     )
     return pred, {"sample_id": rec.sample_id, "method": "combo_r3_v2_cebag_neg_rcs_cad", "routed_branch": branch, **route_meta, **info}
+
+
+def _run_axis_j_open_rcs_mcq_cad(
+    *,
+    model,
+    processor,
+    scorer: CrossModalScorer | None,
+    model_inp: dict[str, Any],
+    rec: DataRecord,
+    retriever=None,
+    rcs_gamma_j: float = 0.08,
+    rcs_tau_min_j: float = 0.20,
+    max_keep_open_j: int = 3,
+    cad_beta: float = 0.5,
+    apc_cutoff: float = 0.1,
+    top_k_docs: int = 3,
+) -> tuple[str, dict[str, float] | None, dict[str, Any]]:
+    """DEV-optimal split for Axis J (eliminates visual-RCS over-pruning on clinical MCQ text).
+
+    - Clean K0 (raw_k empty): ALWAYS returns uncontaminated K0 (preserves Acc_0 100%).
+    - MCQ J (MedXpertQA-MM): MedRAG (BM25 + BiomedCLIP rerank, top_k=3) -> CAD+APC (#19),
+      matching DEV winner `cad_j_amp` (+1.01 pp KUG vs -2.51 pp when visual RCS cut 56% to 1 line).
+    - Open-ended J (SLAKE J): Adaptive Log-Ratio RCS (#24) over short KG lines (+14.29 pp KUG, 5/0).
+    """
+    raw_k = str(model_inp.get("context_text") or "").strip()
+    choices = list(model_inp.get("answer_choices") or [])
+
+    if is_single_letter_mcq(choices):
+        labels, tok_ids = get_mcq_choice_token_ids(processor, choices)
+        prompt_k0 = build_mcq_prompt(model_inp, context_text="")
+        z_k0 = forward_choice_logits(
+            model, processor, prompt_text=prompt_k0, image_path=rec.image_path,
+            uses_image=True, choice_token_ids=tok_ids,
+        )
+        if not raw_k:
+            probs = F.softmax(z_k0, dim=-1)
+            best_i = int(torch.argmax(probs).item())
+            return (
+                labels[best_i],
+                {lbl.lower(): float(probs[i].item()) for i, lbl in enumerate(labels)},
+                {"action": "CLEAN_MCQ_K0"},
+            )
+
+        n_hits = 0
+        ctx = raw_k
+        if retriever is not None:
+            rag_txt, hits = retriever.retrieve_context_text(
+                model_inp["question"],
+                top_k=top_k_docs,
+                image_path=rec.image_path,
+                visual_scorer=scorer,
+            )
+            n_hits = len(hits)
+            ctx = "\n".join(x for x in [raw_k, rag_txt] if x.strip())
+
+        prompt_kk = build_mcq_prompt(model_inp, context_text=ctx)
+        z_kk = forward_choice_logits(
+            model, processor, prompt_text=prompt_kk, image_path=rec.image_path,
+            uses_image=True, choice_token_ids=tok_ids,
+        )
+        z_final = compute_cad_with_apc(z_kk, z_k0, beta=cad_beta, apc_cutoff=apc_cutoff)
+        probs = F.softmax(z_final, dim=-1)
+        best_i = int(torch.argmax(probs).item())
+        return (
+            labels[best_i],
+            {lbl.lower(): float(probs[i].item()) for i, lbl in enumerate(labels)},
+            {"action": "MCQ_MEDRAG_CAD_APC", "n_hits": n_hits, "beta": cad_beta},
+        )
+
+    # Open-ended J (SLAKE J): strict clean-K0 guard + Adaptive RCS pruning on non-empty K
+    if not raw_k:
+        raw_out, scores, _ = score_binary_or_mcq_record(
+            model=model, processor=processor, model_inp=model_inp, rec=rec,
+            routed_branch="J", context_text="", prompt_mode="B-N",
+        )
+        return raw_out, scores, {"action": "CLEAN_OPEN_J_K0"}
+
+    if scorer is not None:
+        rcs = select_rcs_context(
+            image_path=rec.image_path,
+            context_text=raw_k,
+            scorer=scorer,
+            gamma=rcs_gamma_j,
+            tau_min=rcs_tau_min_j,
+            max_keep=max_keep_open_j,
+        )
+        kept_ctx = rcs["kept_text"]
+    else:
+        rcs = {"cutoff_k": 0}
+        kept_ctx = raw_k
+
+    raw_out, scores, _ = score_binary_or_mcq_record(
+        model=model, processor=processor, model_inp=model_inp, rec=rec,
+        routed_branch="J", context_text=kept_ctx, prompt_mode="B-R" if kept_ctx else "B-N",
+    )
+    return raw_out, scores, {"action": "OPEN_J_RCS_PRUNED", "rcs_kept": rcs.get("cutoff_k", 0)}
+
+
+def predict_combo_r3_v3_dual_axis_final(
+    *,
+    model,
+    processor,
+    scorer: CrossModalScorer,
+    rec: DataRecord,
+    run_id: str,
+    model_id: str,
+    retriever=None,
+    tau_cebag_v: float = 0.35,
+    tau_sim_v: float = 0.44,
+    neg_delta: float = 0.05,
+    rcs_gamma: float = 0.08,
+    contrastive_alpha: float = 1.0,
+    rcs_tau_min_open_j: float = 0.20,
+    max_keep_open_j: int = 3,
+    cad_beta_j: float = 0.5,
+    apc_cutoff_j: float = 0.1,
+    top_k_docs: int = 3,
+) -> tuple[PredictionRecord, dict[str, Any]]:
+    """Final DEV-validated Dual-Axis Architecture (`combo_r3_v3_dual_axis_final`).
+
+    - Axis V (SLAKE V, VinDr-CXR): CEBaG (#17) x Negation-BiomedCLIP (#30) x Adaptive RCS (#24) x KCD.
+    - Axis J Open-Ended (SLAKE J): Clean-K0 guard + Adaptive Log-Ratio RCS (#24).
+    - Axis J Clinical MCQ (MedXpertQA-MM): Clean-K0 guard + MedRAG (top_k=3) + CAD+APC (#19).
+    """
+    t0 = time.perf_counter()
+    model_inp = check_safe_record(rec)
+    branch, route_meta = infer_auto_branch(model_inp)
+    if branch == "V":
+        raw_out, scores, info = _run_axis_v_neg_rcs_cebag_kcd(
+            model=model, processor=processor, scorer=scorer, model_inp=model_inp, rec=rec,
+            tau_cebag=tau_cebag_v, tau_sim=tau_sim_v, neg_delta=neg_delta,
+            rcs_gamma=rcs_gamma, contrastive_alpha=contrastive_alpha,
+        )
+    else:
+        raw_out, scores, info = _run_axis_j_open_rcs_mcq_cad(
+            model=model, processor=processor, scorer=scorer, model_inp=model_inp, rec=rec,
+            retriever=retriever, rcs_gamma_j=rcs_gamma, rcs_tau_min_j=rcs_tau_min_open_j,
+            max_keep_open_j=max_keep_open_j, cad_beta=cad_beta_j, apc_cutoff=apc_cutoff_j,
+            top_k_docs=top_k_docs,
+        )
+    pred = make_prediction_record(
+        rec=rec, run_id=run_id, model_id=model_id, raw_output=raw_out,
+        routed_branch=branch, label_scores=scores, elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+    )
+    return pred, {"sample_id": rec.sample_id, "method": "combo_r3_v3_dual_axis_final", "routed_branch": branch, **route_meta, **info}

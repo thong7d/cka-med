@@ -69,6 +69,7 @@ class BM25MedicalRetriever:
 
         self.n_docs = len(self.passages)
         self.avg_dl = (sum(self._doc_lens) / self.n_docs) if self.n_docs else 1.0
+        self._cache: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
 
     def _idf(self, term: str) -> float:
         df = self._df.get(term, 0)
@@ -89,6 +90,16 @@ class BM25MedicalRetriever:
         """Retrieve top_k passages using BM25 and optional BiomedCLIP visual reranking."""
         if not self.passages:
             return []
+        cache_key = (
+            query,
+            int(top_k),
+            int(candidate_pool),
+            str(image_path) if image_path is not None else "",
+            visual_scorer is not None,
+            round(float(visual_weight), 4),
+        )
+        if cache_key in self._cache:
+            return self._cache[cache_key]
         q_toks = tokenize_medical(query)
         if not q_toks:
             return []
@@ -146,7 +157,9 @@ class BM25MedicalRetriever:
                     }
                 )
 
-        return results[: int(top_k)]
+        out = results[: int(top_k)]
+        self._cache[cache_key] = out
+        return out
 
     def retrieve_context_text(
         self,

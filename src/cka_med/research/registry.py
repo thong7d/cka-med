@@ -15,6 +15,7 @@ from cka_med.research.methods import (
     predict_combo_r2_j_cebag_prf_cad,
     predict_combo_r3_unified_dual_axis,
     predict_combo_r3_v2_cebag_neg_rcs_cad,
+    predict_combo_r3_v3_dual_axis_final,
     predict_mmed_rcs,
     predict_negation_biomedclip,
     predict_pmsr_iter_rag,
@@ -155,6 +156,14 @@ METHOD_REGISTRY: dict[str, ResearchMethodSpec] = {
         target_axis="V+J",
         needs_scorer=True,
         fn=predict_combo_r3_v2_cebag_neg_rcs_cad,
+    ),
+    "combo_r3_v3_dual_axis_final": ResearchMethodSpec(
+        name="combo_r3_v3_dual_axis_final",
+        phase="phase5_combo",
+        source_paper="Combo R3v3 (Final): V=CEBaG(#17)xNeg(#30)xRCS(#24)xKCD | J_open=RCS(#24) | J_mcq=MedRAG+CAD(#19)",
+        target_axis="V+J",
+        needs_scorer=True,
+        fn=predict_combo_r3_v3_dual_axis_final,
     ),
 }
 

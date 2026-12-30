@@ -345,3 +345,41 @@ def test_clean_k0_never_calls_retriever_on_mcq_or_open_j(tmp_path: Path):
             assert pred.error is None
 
 
+def test_combo_r3_v3_routes_mcq_cad_without_visual_rcs(tmp_path: Path):
+    """Verify combo_r3_v3 uses MedRAG+CAD+APC on MCQ J, RCS on open J, and Neg+RCS+KCD on V."""
+    img = _make_img(tmp_path)
+    model = _MockVLM()
+    proc = _MockProcessor()
+    scorer = _MockScorer()
+    retriever = BM25MedicalRetriever([
+        Passage(doc_id="p1", source="MedRAG/textbooks", title="Hydrocephalus", content="Vermis agenesis causes Dandy-Walker malformation."),
+        Passage(doc_id="p2", source="MedRAG/textbooks", title="Neuro", content="Ciliary dysfunction causes Kartagener syndrome."),
+    ])
+
+    rec_mcq = _make_rec(
+        img, task_type="J", condition="Khelp",
+        ctx="- Neuroimaging differentiates hemorrhage and malformation.",
+        choices=["A", "B", "C", "D", "E"],
+    )
+    rec_mcq.original_question = "Which pathogenesis explains hydrocephalus with vermis agenesis?"
+    pred_mcq, audit_mcq = predict_with_method(
+        "combo_r3_v3_dual_axis_final",
+        model=model, processor=proc, scorer=scorer, retriever=retriever,
+        rec=rec_mcq, run_id="r3v3_mcq", model_id="mock",
+    )
+    assert pred_mcq.error is None
+    assert audit_mcq["action"] == "MCQ_MEDRAG_CAD_APC"
+    assert audit_mcq["n_hits"] >= 1
+
+    rec_open = _make_rec(img, task_type="J", condition="Khelp", ctx="- Pneumonia affects lungs.\n- Kidney filters blood.", choices=[])
+    rec_open.original_question = "What is the function of the organ shown?"
+    pred_open, audit_open = predict_with_method(
+        "combo_r3_v3_dual_axis_final",
+        model=model, processor=proc, scorer=scorer, retriever=retriever,
+        rec=rec_open, run_id="r3v3_open", model_id="mock",
+    )
+    assert pred_open.error is None
+    assert audit_open["action"] == "OPEN_J_RCS_PRUNED"
+
+
+

@@ -10,6 +10,7 @@ from cka_med.research.methods.combinations import (
     predict_combo_r2_j_cebag_prf_cad,
     predict_combo_r3_unified_dual_axis,
     predict_combo_r3_v2_cebag_neg_rcs_cad,
+    predict_combo_r3_v3_dual_axis_final,
 )
 from cka_med.research.methods.mmed_rcs import predict_mmed_rcs
 from cka_med.research.methods.negation_biomedclip import predict_negation_biomedclip
@@ -34,4 +35,5 @@ __all__ = [
     "predict_combo_r2_j_cebag_prf_cad",
     "predict_combo_r3_unified_dual_axis",
     "predict_combo_r3_v2_cebag_neg_rcs_cad",
+    "predict_combo_r3_v3_dual_axis_final",
 ]
