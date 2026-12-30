@@ -1,0 +1,97 @@
+{
+  "run_id": "baseline_br_vindr_cxr_test",
+  "method": "baseline_br",
+  "source_paper": "CKA-MedVQA Baseline B-R (raw context prompt)",
+  "dataset": "vindr_cxr",
+  "split": "test",
+  "model_id": "Qwen/Qwen2.5-VL-3B-Instruct",
+  "dtype": "torch.float16",
+  "use_medrag": false,
+  "method_kwargs": {},
+  "metrics": {
+    "n_eligible_records": 4500,
+    "n_unique_images": 1500,
+    "missing_predictions": 0,
+    "incomplete_coverage": false,
+    "acc_0_v": 0.46066666666666667,
+    "acc_near_v": 0.4666666666666667,
+    "acc_irrel_v": 0.438,
+    "macro_f1_near_v": 0.38992646580334483,
+    "cfr_near_v": 0.24891461649782923,
+    "cfr_irrel_v": 0.1808972503617945,
+    "acc_0_j": null,
+    "acc_help_j": null,
+    "kug": null,
+    "kug_paired": null,
+    "j_rescued_count": null,
+    "j_harmed_count": null,
+    "v_knear_fn": 672,
+    "v_knear_tp": 84,
+    "mean_latency_ms": 413.74
+  },
+  "condition_metrics": {
+    "V:K0": {
+      "task_type": "V",
+      "condition": "K0",
+      "n_eligible": 1500,
+      "n_images": 1500,
+      "correct": 691,
+      "accuracy": 0.46066666666666667,
+      "missing": 0,
+      "invalid": 0,
+      "abstained": 0,
+      "binary_stats": {
+        "macro_f1": 0.4501962031596388,
+        "f1_yes": 0.374323279195669,
+        "f1_no": 0.5260691271236086,
+        "tp_yes": 242,
+        "fp_yes": 295,
+        "tn_no": 449,
+        "fn_yes": 514,
+        "invalid_or_missing_in_confusion": 0
+      }
+    },
+    "V:Kirrel": {
+      "task_type": "V",
+      "condition": "Kirrel",
+      "n_eligible": 1500,
+      "n_images": 1500,
+      "correct": 657,
+      "accuracy": 0.438,
+      "missing": 0,
+      "invalid": 0,
+      "abstained": 0,
+      "binary_stats": {
+        "macro_f1": 0.39924146217359147,
+        "f1_yes": 0.24664879356568364,
+        "f1_no": 0.5518341307814992,
+        "tp_yes": 138,
+        "fp_yes": 225,
+        "tn_no": 519,
+        "fn_yes": 618,
+        "invalid_or_missing_in_confusion": 0
+      }
+    },
+    "V:Knear": {
+      "task_type": "V",
+      "condition": "Knear",
+      "n_eligible": 1500,
+      "n_images": 1500,
+      "correct": 700,
+      "accuracy": 0.4666666666666667,
+      "missing": 0,
+      "invalid": 0,
+      "abstained": 0,
+      "binary_stats": {
+        "macro_f1": 0.38992646580334483,
+        "f1_yes": 0.17355371900826447,
+        "f1_no": 0.6062992125984252,
+        "tp_yes": 84,
+        "fp_yes": 128,
+        "tn_no": 616,
+        "fn_yes": 672,
+        "invalid_or_missing_in_confusion": 0
+      }
+    }
+  }
+}

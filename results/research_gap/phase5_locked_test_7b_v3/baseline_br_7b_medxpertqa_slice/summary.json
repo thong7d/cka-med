@@ -1,0 +1,67 @@
+{
+  "run_id": "baseline_br_7b_medxpertqa_slice",
+  "method": "baseline_br",
+  "source_paper": "CKA-MedVQA Baseline B-R (raw context prompt)",
+  "dataset": "medxpertqa_mm",
+  "split": "test",
+  "model_id": "Qwen/Qwen2.5-VL-7B-Instruct",
+  "dtype": "torch.float16",
+  "use_medrag": false,
+  "method_kwargs": {},
+  "metrics": {
+    "n_eligible_records": 600,
+    "n_unique_images": 200,
+    "missing_predictions": 0,
+    "incomplete_coverage": false,
+    "acc_0_v": null,
+    "acc_near_v": null,
+    "acc_irrel_v": null,
+    "macro_f1_near_v": null,
+    "cfr_near_v": null,
+    "cfr_irrel_v": null,
+    "acc_0_j": 0.21,
+    "acc_help_j": 0.21,
+    "kug": 0.0,
+    "kug_paired": 0.0,
+    "j_rescued_count": 6,
+    "j_harmed_count": 6,
+    "v_knear_fn": null,
+    "v_knear_tp": null,
+    "mean_latency_ms": 1069.18
+  },
+  "condition_metrics": {
+    "J:K0": {
+      "task_type": "J",
+      "condition": "K0",
+      "n_eligible": 200,
+      "n_images": 200,
+      "correct": 42,
+      "accuracy": 0.21,
+      "missing": 0,
+      "invalid": 0,
+      "abstained": 0
+    },
+    "J:Khelp": {
+      "task_type": "J",
+      "condition": "Khelp",
+      "n_eligible": 200,
+      "n_images": 200,
+      "correct": 42,
+      "accuracy": 0.21,
+      "missing": 0,
+      "invalid": 0,
+      "abstained": 0
+    },
+    "J:Kirrel": {
+      "task_type": "J",
+      "condition": "Kirrel",
+      "n_eligible": 200,
+      "n_images": 200,
+      "correct": 44,
+      "accuracy": 0.22,
+      "missing": 0,
+      "invalid": 0,
+      "abstained": 0
+    }
+  }
+}

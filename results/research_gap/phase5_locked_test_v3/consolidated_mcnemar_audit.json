@@ -1,0 +1,240 @@
+{
+  "3B_slake_test": {
+    "mcnemar_acc_by_condition": {
+      "J:K0": {
+        "n01_meth_only": 0,
+        "n10_base_only": 0,
+        "n11": 31,
+        "n00": 14,
+        "p_exact": 1.0
+      },
+      "J:Khelp": {
+        "n01_meth_only": 2,
+        "n10_base_only": 1,
+        "n11": 34,
+        "n00": 8,
+        "p_exact": 1.0
+      },
+      "J:Kirrel": {
+        "n01_meth_only": 5,
+        "n10_base_only": 6,
+        "n11": 25,
+        "n00": 9,
+        "p_exact": 1.0
+      },
+      "V:K0": {
+        "n01_meth_only": 0,
+        "n10_base_only": 0,
+        "n11": 100,
+        "n00": 15,
+        "p_exact": 1.0
+      },
+      "V:Kirrel": {
+        "n01_meth_only": 18,
+        "n10_base_only": 2,
+        "n11": 82,
+        "n00": 13,
+        "p_exact": 0.000402
+      },
+      "V:Knear": {
+        "n01_meth_only": 15,
+        "n10_base_only": 2,
+        "n11": 85,
+        "n00": 13,
+        "p_exact": 0.00235
+      }
+    },
+    "mcnemar_cfr_on_k0_correct": {
+      "Knear": {
+        "k0_correct_n": 100,
+        "meth_saved_flip": 15,
+        "meth_new_flip": 0,
+        "p_exact": 6.104e-05
+      },
+      "Kirrel": {
+        "k0_correct_n": 100,
+        "meth_saved_flip": 18,
+        "meth_new_flip": 0,
+        "p_exact": 7.63e-06
+      }
+    },
+    "audit_actions": {
+      "EMPTY_K": 115,
+      "NEG_RCS_FILTERED_ALL": 200,
+      "CEBAG_GATE_KEEP_K0": 30,
+      "CLEAN_OPEN_J_K0": 45,
+      "OPEN_J_RCS_PRUNED": 90
+    }
+  },
+  "3B_vindr_cxr_test": {
+    "mcnemar_acc_by_condition": {
+      "V:K0": {
+        "n01_meth_only": 0,
+        "n10_base_only": 0,
+        "n11": 691,
+        "n00": 809,
+        "p_exact": 1.0
+      },
+      "V:Kirrel": {
+        "n01_meth_only": 125,
+        "n10_base_only": 91,
+        "n11": 566,
+        "n00": 718,
+        "p_exact": 0.024519
+      },
+      "V:Knear": {
+        "n01_meth_only": 178,
+        "n10_base_only": 189,
+        "n11": 511,
+        "n00": 622,
+        "p_exact": 0.601734
+      }
+    },
+    "mcnemar_cfr_on_k0_correct": {
+      "Knear": {
+        "k0_correct_n": 691,
+        "meth_saved_flip": 172,
+        "meth_new_flip": 8,
+        "p_exact": 0.0
+      },
+      "Kirrel": {
+        "k0_correct_n": 691,
+        "meth_saved_flip": 125,
+        "meth_new_flip": 0,
+        "p_exact": 0.0
+      }
+    },
+    "audit_actions": {
+      "EMPTY_K": 1500,
+      "NEG_RCS_FILTERED_ALL": 2973,
+      "NEG_RCS_CONTRASTIVE_DECODED": 27
+    }
+  },
+  "3B_medxpertqa_mm_test": {
+    "mcnemar_acc_by_condition": {
+      "J:K0": {
+        "n01_meth_only": 0,
+        "n10_base_only": 0,
+        "n11": 307,
+        "n00": 1075,
+        "p_exact": 1.0
+      },
+      "J:Khelp": {
+        "n01_meth_only": 172,
+        "n10_base_only": 127,
+        "n11": 159,
+        "n00": 924,
+        "p_exact": 0.010819
+      },
+      "J:Kirrel": {
+        "n01_meth_only": 169,
+        "n10_base_only": 137,
+        "n11": 157,
+        "n00": 919,
+        "p_exact": 0.076198
+      }
+    },
+    "mcnemar_cfr_on_k0_correct": {},
+    "audit_actions": {
+      "CLEAN_MCQ_K0": 1382,
+      "MCQ_MEDRAG_CAD_APC": 2764
+    }
+  },
+  "7B_slake_test": {
+    "mcnemar_acc_by_condition": {
+      "J:K0": {
+        "n01_meth_only": 0,
+        "n10_base_only": 0,
+        "n11": 27,
+        "n00": 18,
+        "p_exact": 1.0
+      },
+      "J:Khelp": {
+        "n01_meth_only": 2,
+        "n10_base_only": 2,
+        "n11": 31,
+        "n00": 10,
+        "p_exact": 1.0
+      },
+      "J:Kirrel": {
+        "n01_meth_only": 1,
+        "n10_base_only": 1,
+        "n11": 21,
+        "n00": 22,
+        "p_exact": 1.0
+      },
+      "V:K0": {
+        "n01_meth_only": 0,
+        "n10_base_only": 0,
+        "n11": 97,
+        "n00": 18,
+        "p_exact": 1.0
+      },
+      "V:Kirrel": {
+        "n01_meth_only": 21,
+        "n10_base_only": 5,
+        "n11": 76,
+        "n00": 13,
+        "p_exact": 0.002494
+      },
+      "V:Knear": {
+        "n01_meth_only": 17,
+        "n10_base_only": 6,
+        "n11": 80,
+        "n00": 12,
+        "p_exact": 0.03469
+      }
+    },
+    "mcnemar_cfr_on_k0_correct": {
+      "Knear": {
+        "k0_correct_n": 97,
+        "meth_saved_flip": 17,
+        "meth_new_flip": 0,
+        "p_exact": 1.526e-05
+      },
+      "Kirrel": {
+        "k0_correct_n": 97,
+        "meth_saved_flip": 21,
+        "meth_new_flip": 0,
+        "p_exact": 9.5e-07
+      }
+    },
+    "audit_actions": {
+      "EMPTY_K": 115,
+      "NEG_RCS_FILTERED_ALL": 158,
+      "CEBAG_GATE_KEEP_K0": 72,
+      "CLEAN_OPEN_J_K0": 45,
+      "OPEN_J_RCS_PRUNED": 90
+    }
+  },
+  "7B_medxpertqa_slice": {
+    "mcnemar_acc_by_condition": {
+      "J:K0": {
+        "n01_meth_only": 0,
+        "n10_base_only": 0,
+        "n11": 42,
+        "n00": 158,
+        "p_exact": 1.0
+      },
+      "J:Khelp": {
+        "n01_meth_only": 22,
+        "n10_base_only": 12,
+        "n11": 30,
+        "n00": 136,
+        "p_exact": 0.121449
+      },
+      "J:Kirrel": {
+        "n01_meth_only": 22,
+        "n10_base_only": 13,
+        "n11": 31,
+        "n00": 134,
+        "p_exact": 0.175465
+      }
+    },
+    "mcnemar_cfr_on_k0_correct": {},
+    "audit_actions": {
+      "CLEAN_MCQ_K0": 200,
+      "MCQ_MEDRAG_CAD_APC": 400
+    }
+  }
+}

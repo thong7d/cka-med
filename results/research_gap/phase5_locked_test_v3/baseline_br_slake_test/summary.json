@@ -1,0 +1,130 @@
+{
+  "run_id": "baseline_br_slake_test",
+  "method": "baseline_br",
+  "source_paper": "CKA-MedVQA Baseline B-R (raw context prompt)",
+  "dataset": "slake",
+  "split": "test",
+  "model_id": "Qwen/Qwen2.5-VL-3B-Instruct",
+  "dtype": "torch.float16",
+  "use_medrag": false,
+  "method_kwargs": {},
+  "metrics": {
+    "n_eligible_records": 480,
+    "n_unique_images": 63,
+    "missing_predictions": 0,
+    "incomplete_coverage": false,
+    "acc_0_v": 0.8695652173913043,
+    "acc_near_v": 0.7565217391304347,
+    "acc_irrel_v": 0.7304347826086957,
+    "macro_f1_near_v": 0.751082251082251,
+    "cfr_near_v": 0.15,
+    "cfr_irrel_v": 0.18,
+    "acc_0_j": 0.6888888888888889,
+    "acc_help_j": 0.7777777777777778,
+    "kug": 0.0888888888888889,
+    "kug_paired": 0.0888888888888889,
+    "j_rescued_count": 5,
+    "j_harmed_count": 1,
+    "v_knear_fn": 8,
+    "v_knear_tp": 52,
+    "mean_latency_ms": 571.57
+  },
+  "condition_metrics": {
+    "J:K0": {
+      "task_type": "J",
+      "condition": "K0",
+      "n_eligible": 45,
+      "n_images": 28,
+      "correct": 31,
+      "accuracy": 0.6888888888888889,
+      "missing": 0,
+      "invalid": 2,
+      "abstained": 0
+    },
+    "J:Khelp": {
+      "task_type": "J",
+      "condition": "Khelp",
+      "n_eligible": 45,
+      "n_images": 28,
+      "correct": 35,
+      "accuracy": 0.7777777777777778,
+      "missing": 0,
+      "invalid": 1,
+      "abstained": 0
+    },
+    "J:Kirrel": {
+      "task_type": "J",
+      "condition": "Kirrel",
+      "n_eligible": 45,
+      "n_images": 28,
+      "correct": 31,
+      "accuracy": 0.6888888888888889,
+      "missing": 0,
+      "invalid": 3,
+      "abstained": 0
+    },
+    "V:K0": {
+      "task_type": "V",
+      "condition": "K0",
+      "n_eligible": 115,
+      "n_images": 57,
+      "correct": 100,
+      "accuracy": 0.8695652173913043,
+      "missing": 0,
+      "invalid": 0,
+      "abstained": 0,
+      "binary_stats": {
+        "macro_f1": 0.8685714285714285,
+        "f1_yes": 0.88,
+        "f1_no": 0.8571428571428571,
+        "tp_yes": 55,
+        "fp_yes": 10,
+        "tn_no": 45,
+        "fn_yes": 5,
+        "invalid_or_missing_in_confusion": 0
+      }
+    },
+    "V:Kirrel": {
+      "task_type": "V",
+      "condition": "Kirrel",
+      "n_eligible": 115,
+      "n_images": 57,
+      "correct": 84,
+      "accuracy": 0.7304347826086957,
+      "missing": 0,
+      "invalid": 0,
+      "abstained": 0,
+      "binary_stats": {
+        "macro_f1": 0.7251137327473205,
+        "f1_yes": 0.7633587786259542,
+        "f1_no": 0.6868686868686869,
+        "tp_yes": 50,
+        "fp_yes": 21,
+        "tn_no": 34,
+        "fn_yes": 10,
+        "invalid_or_missing_in_confusion": 0
+      }
+    },
+    "V:Knear": {
+      "task_type": "V",
+      "condition": "Knear",
+      "n_eligible": 115,
+      "n_images": 57,
+      "correct": 87,
+      "accuracy": 0.7565217391304347,
+      "missing": 0,
+      "invalid": 0,
+      "abstained": 0,
+      "binary_stats": {
+        "macro_f1": 0.751082251082251,
+        "f1_yes": 0.7878787878787878,
+        "f1_no": 0.7142857142857143,
+        "tp_yes": 52,
+        "fp_yes": 20,
+        "tn_no": 35,
+        "fn_yes": 8,
+        "invalid_or_missing_in_confusion": 0
+      }
+    }
+  }
+}
