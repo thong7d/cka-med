@@ -372,6 +372,7 @@ def test_combo_r3_v3_routes_mcq_cad_without_visual_rcs(tmp_path: Path):
     assert audit_mcq["n_hits"] >= 1
 
     rec_open = _make_rec(img, task_type="J", condition="Khelp", ctx="- Pneumonia affects lungs.\n- Kidney filters blood.", choices=[])
+    rec_open.answer_choices = []
     rec_open.original_question = "What is the function of the organ shown?"
     pred_open, audit_open = predict_with_method(
         "combo_r3_v3_dual_axis_final",
